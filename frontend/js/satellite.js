@@ -21,8 +21,8 @@ async function api(path, { method = 'GET', body, form } = {}) {
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);
   }
-  const API_BASE = (window.location.hostname === 'localhost' && window.location.port === '8010')
-    ? 'http://localhost:8000'
+  const API_BASE = ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '8011')
+    ? 'http://localhost:8001'
     : '';
   const fullPath = path.startsWith('http') ? path : API_BASE + (path.startsWith('/') ? path : '/' + path);
   let res;

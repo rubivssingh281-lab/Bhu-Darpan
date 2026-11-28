@@ -4,8 +4,8 @@ Chart.defaults.font.size = 11;
 Chart.defaults.borderColor = '#e6dfce';
 const GRID = '#efe7d6';
 const el = id => document.getElementById(id);
-const API_BASE = (window.location.hostname === 'localhost' && window.location.port === '8010')
-  ? 'http://localhost:8000'
+const API_BASE = ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '8011')
+  ? 'http://localhost:8001'
   : '';
 const api = async (p, o) => {
   const url = p.startsWith('http') ? p : API_BASE + (p.startsWith('/') ? p : '/' + p);
