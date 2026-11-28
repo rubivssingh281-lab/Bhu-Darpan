@@ -5,13 +5,13 @@ services:
     build:
       context: ./Backend
       dockerfile: Dockerfile
-    container_name: bhu_darpan_api
+    container_name: bhu_darpan_original_api
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "8001:8001"
     environment:
       - HOST=0.0.0.0
-      - PORT=8000
+      - PORT=8001
       - AUTO_REFRESH_HOURS=6
     volumes:
       - ./Backend/storage:/app/storage

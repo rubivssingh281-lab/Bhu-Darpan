@@ -10,5 +10,5 @@ if (-not (Test-Path ".\.venv\Scripts\python.exe")) {
     .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 }
 
-Write-Host "Starting API on http://localhost:8000  (docs: /docs)" -ForegroundColor Green
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+Write-Host "Starting API on http://localhost:8001  (docs: /docs)" -ForegroundColor Green
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
