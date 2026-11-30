@@ -2272,7 +2272,7 @@
       "max": 2.682,
       "native_res_deg": 0.5,
       "path": "data\\gridded\\power_rain_jk_20261026_20261125.nc",
-      "created_at": "2026-11-28T12:12:05+00:00",
+      "created_at": "2026-11-28T13:34:40+00:00",
       "status": "ingested"
     },
     {
@@ -2302,7 +2302,7 @@
       "max": 23.304,
       "native_res_deg": 0.5,
       "path": "data\\gridded\\power_tmean_jk_20261026_20261125.nc",
-      "created_at": "2026-11-28T12:12:06+00:00",
+      "created_at": "2026-11-28T13:34:41+00:00",
       "status": "ingested"
     },
     {
@@ -2332,7 +2332,7 @@
       "max": 22.481,
       "native_res_deg": 0.5,
       "path": "data\\gridded\\power_lst_jk_20261026_20261125.nc",
-      "created_at": "2026-11-28T12:12:07+00:00",
+      "created_at": "2026-11-28T13:34:43+00:00",
       "status": "ingested"
     },
     {
@@ -2362,7 +2362,37 @@
       "max": 4.029,
       "native_res_deg": 0.25,
       "path": "data\\gridded\\openmeteo_rain_jk_20261026_20261125.nc",
-      "created_at": "2026-11-28T12:12:14+00:00",
+      "created_at": "2026-11-28T13:35:00+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "openmeteo_tmean_jk_20261026_20261125",
+      "source": "Open-Meteo (ERA5)",
+      "var": "tmean",
+      "units": "degC",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261026",
+      "end": "20261125",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 609,
+      "mean": -4.943,
+      "min": -23.29,
+      "max": 20.877,
+      "native_res_deg": 0.25,
+      "path": "data\\gridded\\openmeteo_tmean_jk_20261026_20261125.nc",
+      "created_at": "2026-11-28T13:35:07+00:00",
       "status": "ingested"
     },
     {
@@ -2392,7 +2422,7 @@
       "max": 31.232,
       "native_res_deg": 0.5,
       "path": "data\\gridded\\power_rain_india_20261026_20261125.nc",
-      "created_at": "2026-11-28T12:13:43+00:00",
+      "created_at": "2026-11-28T13:35:38+00:00",
       "status": "ingested"
     },
     {
@@ -2422,7 +2452,427 @@
       "max": 29.667,
       "native_res_deg": 0.5,
       "path": "data\\gridded\\power_tmean_india_20261026_20261125.nc",
-      "created_at": "2026-11-28T12:14:15+00:00",
+      "created_at": "2026-11-28T13:36:07+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_rain_jk_20261027_20261126",
+      "source": "NASA POWER",
+      "var": "rain",
+      "units": "mm/day",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261027",
+      "end": "20261126",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 588,
+      "mean": 0.535,
+      "min": 0.0,
+      "max": 2.771,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_rain_jk_20261027_20261126.nc",
+      "created_at": "2026-11-29T13:17:45+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_tmean_jk_20261027_20261126",
+      "source": "NASA POWER",
+      "var": "tmean",
+      "units": "degC",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261027",
+      "end": "20261126",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 588,
+      "mean": -2.782,
+      "min": -18.142,
+      "max": 23.319,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_tmean_jk_20261027_20261126.nc",
+      "created_at": "2026-11-29T13:17:47+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_lst_jk_20261027_20261126",
+      "source": "NASA POWER",
+      "var": "lst",
+      "units": "degC",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261027",
+      "end": "20261126",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 588,
+      "mean": -4.895,
+      "min": -24.428,
+      "max": 22.466,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_lst_jk_20261027_20261126.nc",
+      "created_at": "2026-11-29T13:17:49+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "openmeteo_rain_jk_20261027_20261126",
+      "source": "Open-Meteo (ERA5)",
+      "var": "rain",
+      "units": "mm/day",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261027",
+      "end": "20261126",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 609,
+      "mean": 0.663,
+      "min": 0.003,
+      "max": 4.029,
+      "native_res_deg": 0.25,
+      "path": "data\\gridded\\openmeteo_rain_jk_20261027_20261126.nc",
+      "created_at": "2026-11-29T13:17:56+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "openmeteo_tmean_jk_20261027_20261126",
+      "source": "Open-Meteo (ERA5)",
+      "var": "tmean",
+      "units": "degC",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261027",
+      "end": "20261126",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 609,
+      "mean": -4.989,
+      "min": -23.297,
+      "max": 20.732,
+      "native_res_deg": 0.25,
+      "path": "data\\gridded\\openmeteo_tmean_jk_20261027_20261126.nc",
+      "created_at": "2026-11-29T13:18:04+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_rain_india_20261027_20261126",
+      "source": "NASA POWER",
+      "var": "rain",
+      "units": "mm/day",
+      "region": "india",
+      "bbox": [
+        6.5,
+        38.5,
+        66.5,
+        100.0
+      ],
+      "res_deg": 0.5,
+      "start": "20261027",
+      "end": "20261126",
+      "days": 31,
+      "grid_shape": [
+        65,
+        68
+      ],
+      "n_cells": 4420,
+      "valid_cells": 4355,
+      "mean": 3.075,
+      "min": 0.0,
+      "max": 30.996,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_rain_india_20261027_20261126.nc",
+      "created_at": "2026-11-29T13:18:33+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_tmean_india_20261027_20261126",
+      "source": "NASA POWER",
+      "var": "tmean",
+      "units": "degC",
+      "region": "india",
+      "bbox": [
+        6.5,
+        38.5,
+        66.5,
+        100.0
+      ],
+      "res_deg": 0.5,
+      "start": "20261027",
+      "end": "20261126",
+      "days": 31,
+      "grid_shape": [
+        65,
+        68
+      ],
+      "n_cells": 4420,
+      "valid_cells": 4355,
+      "mean": 17.677,
+      "min": -18.142,
+      "max": 29.667,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_tmean_india_20261027_20261126.nc",
+      "created_at": "2026-11-29T13:19:04+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_rain_jk_20261028_20261127",
+      "source": "NASA POWER",
+      "var": "rain",
+      "units": "mm/day",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261028",
+      "end": "20261127",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 588,
+      "mean": 0.535,
+      "min": 0.0,
+      "max": 2.771,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_rain_jk_20261028_20261127.nc",
+      "created_at": "2026-11-30T16:32:26+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_tmean_jk_20261028_20261127",
+      "source": "NASA POWER",
+      "var": "tmean",
+      "units": "degC",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261028",
+      "end": "20261127",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 588,
+      "mean": -2.878,
+      "min": -18.197,
+      "max": 23.227,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_tmean_jk_20261028_20261127.nc",
+      "created_at": "2026-11-30T16:32:27+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_lst_jk_20261028_20261127",
+      "source": "NASA POWER",
+      "var": "lst",
+      "units": "degC",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261028",
+      "end": "20261127",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 588,
+      "mean": -5.149,
+      "min": -24.798,
+      "max": 22.305,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_lst_jk_20261028_20261127.nc",
+      "created_at": "2026-11-30T16:32:29+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "openmeteo_rain_jk_20261028_20261127",
+      "source": "Open-Meteo (ERA5)",
+      "var": "rain",
+      "units": "mm/day",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261028",
+      "end": "20261127",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 609,
+      "mean": 0.659,
+      "min": 0.003,
+      "max": 4.029,
+      "native_res_deg": 0.25,
+      "path": "data\\gridded\\openmeteo_rain_jk_20261028_20261127.nc",
+      "created_at": "2026-11-30T16:32:35+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "openmeteo_tmean_jk_20261028_20261127",
+      "source": "Open-Meteo (ERA5)",
+      "var": "tmean",
+      "units": "degC",
+      "region": "jk",
+      "bbox": [
+        32.0,
+        37.0,
+        73.0,
+        80.0
+      ],
+      "res_deg": 0.25,
+      "start": "20261028",
+      "end": "20261127",
+      "days": 31,
+      "grid_shape": [
+        21,
+        29
+      ],
+      "n_cells": 609,
+      "valid_cells": 609,
+      "mean": -5.05,
+      "min": -23.313,
+      "max": 20.577,
+      "native_res_deg": 0.25,
+      "path": "data\\gridded\\openmeteo_tmean_jk_20261028_20261127.nc",
+      "created_at": "2026-11-30T16:32:41+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_rain_india_20261028_20261127",
+      "source": "NASA POWER",
+      "var": "rain",
+      "units": "mm/day",
+      "region": "india",
+      "bbox": [
+        6.5,
+        38.5,
+        66.5,
+        100.0
+      ],
+      "res_deg": 0.5,
+      "start": "20261028",
+      "end": "20261127",
+      "days": 31,
+      "grid_shape": [
+        65,
+        68
+      ],
+      "n_cells": 4420,
+      "valid_cells": 4355,
+      "mean": 2.954,
+      "min": 0.0,
+      "max": 30.665,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_rain_india_20261028_20261127.nc",
+      "created_at": "2026-11-30T16:33:14+00:00",
+      "status": "ingested"
+    },
+    {
+      "id": "power_tmean_india_20261028_20261127",
+      "source": "NASA POWER",
+      "var": "tmean",
+      "units": "degC",
+      "region": "india",
+      "bbox": [
+        6.5,
+        38.5,
+        66.5,
+        100.0
+      ],
+      "res_deg": 0.5,
+      "start": "20261028",
+      "end": "20261127",
+      "days": 31,
+      "grid_shape": [
+        65,
+        68
+      ],
+      "n_cells": 4420,
+      "valid_cells": 4355,
+      "mean": 17.585,
+      "min": -18.197,
+      "max": 29.658,
+      "native_res_deg": 0.5,
+      "path": "data\\gridded\\power_tmean_india_20261028_20261127.nc",
+      "created_at": "2026-11-30T16:33:49+00:00",
       "status": "ingested"
     }
   ]
