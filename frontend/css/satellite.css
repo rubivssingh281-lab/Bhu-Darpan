@@ -1625,11 +1625,12 @@
     /* ---------- Dropzone / fields ---------- */
     .dropzone {
       border: 1.5px dashed var(--line-hover);
-      border-radius: 12px;
-      padding: 34px 20px;
+      border-radius: 14px;
+      padding: 36px 20px;
       text-align: center;
       background: var(--panel-2);
-      transition: all .2s;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+      transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease;
       cursor: pointer;
     }
 
@@ -1637,6 +1638,8 @@
     .dropzone.drag {
       border-color: var(--teal);
       background: #f0faf7;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(14, 156, 138, .08);
     }
 
     .dropzone .dz-ic {
@@ -1686,6 +1689,7 @@
       background: var(--panel);
       color: var(--text);
       box-sizing: border-box;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
     }
 
     .field input:focus,
@@ -2290,7 +2294,12 @@
       font-size: 12.5px;
       color: var(--muted);
       cursor: pointer;
-      transition: .15s;
+      transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+    }
+
+    .auth-tabs button:hover:not(.on) {
+      color: var(--text);
+      background: rgba(255, 255, 255, .55);
     }
 
     .auth-tabs button.on {
