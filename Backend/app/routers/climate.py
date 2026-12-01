@@ -5,6 +5,8 @@ from 50 years of real J&K daily data.
 """
 from __future__ import annotations
 
+import math
+
 from fastapi import APIRouter, HTTPException, Query
 
 from ..services import climate
@@ -36,6 +38,10 @@ def whatif(body: dict):
         temp = float(body.get("temp_c", 0))
     except (TypeError, ValueError):
         raise HTTPException(400, "rain_pct and temp_c must be numbers")
+    if not math.isfinite(rain) or not math.isfinite(temp):
+        raise HTTPException(400, "rain_pct and temp_c must be finite numbers")
+    if rain < -100:
+        raise HTTPException(400, "rain_pct cannot be less than -100")
     return climate.whatif(rain, temp)
 
 
