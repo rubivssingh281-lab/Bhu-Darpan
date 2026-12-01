@@ -13,8 +13,7 @@ def test_password_hashing():
 
 
 def test_token_encoding_decoding():
-    payload = {"sub": "user_test_01", "role": "researcher"}
-    token = create_access_token(payload)
+    token = create_access_token("user_test_01", {"role": "researcher"})
     decoded = decode_access_token(token)
     assert decoded is not None
     assert decoded.get("sub") == "user_test_01"

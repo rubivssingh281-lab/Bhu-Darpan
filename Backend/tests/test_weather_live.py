@@ -1,10 +1,9 @@
 """Focused tests for live weather response validation."""
-import pytest
 
 from app.services import weather_live
 
 
-def test_current_rejects_partial_station_payload(monkeypatch):
+def test_current_falls_back_on_partial_station_payload(monkeypatch):
     class Response:
         def raise_for_status(self):
             pass
@@ -12,10 +11,16 @@ def test_current_rejects_partial_station_payload(monkeypatch):
         def json(self):
             return [{}]
 
+    monkeypatch.setattr(
+        weather_live,
+        "_cache",
+        {"at": 0.0, "fail_until": 0.0, "data": None},
+    )
+    fallback = {"source": "synthetic fallback"}
+    monkeypatch.setattr(weather_live, "_station_fallback", lambda: fallback)
     monkeypatch.setattr(weather_live.requests, "get", lambda *args, **kwargs: Response())
 
-    with pytest.raises(RuntimeError, match="locations"):
-        weather_live.current()
+    assert weather_live.current() == fallback
 
 
 def test_finite_number_rejects_invalid_upstream_values():
