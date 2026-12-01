@@ -40,6 +40,8 @@ def whatif(body: dict):
         raise HTTPException(400, "rain_pct and temp_c must be numbers")
     if not math.isfinite(rain) or not math.isfinite(temp):
         raise HTTPException(400, "rain_pct and temp_c must be finite numbers")
+    if rain < -100:
+        raise HTTPException(400, "rain_pct cannot be less than -100")
     return climate.whatif(rain, temp)
 
 

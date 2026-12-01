@@ -73,6 +73,20 @@ def test_whatif_rejects_non_finite_inputs(client, whatif_baseline, field, value)
     assert response.json()["detail"] == "rain_pct and temp_c must be finite numbers"
 
 
+def test_whatif_rejects_rainfall_reduction_below_physical_limit(client, whatif_baseline):
+    response = client.post("/api/climate/whatif", json={"rain_pct": -100.01, "temp_c": 0})
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "rain_pct cannot be less than -100"
+
+
+def test_whatif_accepts_complete_rainfall_loss_boundary(client, whatif_baseline):
+    response = client.post("/api/climate/whatif", json={"rain_pct": -100, "temp_c": 0})
+
+    assert response.status_code == 200
+    assert response.json()["inputs"]["rain_pct"] == -100.0
+
+
 def test_whatif_neutral_scenario_matches_baseline(client, whatif_baseline):
     response = client.post("/api/climate/whatif", json={"rain_pct": 0, "temp_c": 0})
 
