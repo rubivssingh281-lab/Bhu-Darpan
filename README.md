@@ -194,6 +194,58 @@ Bhu-Darpan/
 └─ README.md
 ```
 
+## Learning GitHub Copilot with this project
+
+Use Bhū-Darpan as a practice ground: increase the size of the task only after you
+can explain the change and verify it yourself. These are learning stages, not
+official GitHub Copilot certification levels.
+
+### Level 1 — Understand before editing
+
+- Pick a small behavior, such as the health check. Trace it from
+  `Backend/tests/test_health.py` to `Backend/app/main.py` and the router it calls.
+- Ask Copilot to explain the flow and identify the relevant files. Ask it to point
+  to evidence in the code; check those files yourself before accepting its explanation.
+- Make no edits until you can describe the expected behavior in your own words.
+
+### Level 2 — Make a focused, tested change
+
+- Choose a small bug or behavior in one backend area. Inspect its implementation and
+  nearby tests first; for authentication, start with `Backend/app/routers/auth.py`
+  and `Backend/tests/test_auth.py`.
+- Ask Copilot to propose a minimal change and a regression test. Review the diff,
+  run the targeted test, then run the wider test suite when practical.
+- Check that the test would fail for the original behavior and pass for the fix.
+
+### Level 3 — Deliver a complete feature
+
+- Choose a bounded feature that crosses an API route, service, and test. Ask Copilot
+  to map the existing flow and conventions before making edits.
+- Agree on the request/response behavior and edge cases first. Implement in small
+  steps, keeping validation, error responses, and documentation consistent with
+  nearby code.
+- Run relevant tests and Ruff checks, and inspect the final diff for unrelated edits.
+
+### Level 4 — Work with data and models
+
+- Trace an existing ingestion or analysis flow using
+  `docs/DATA_PIPELINE.md` or `docs/AI_ML_PIPELINE.md` before asking Copilot to change it.
+- Require a reproducible check or evaluation for any model/data change. Keep generated
+  datasets, credentials, local storage, and model artifacts out of unrelated changes.
+- Have Copilot explain assumptions and limitations; verify the metrics and inputs
+  independently before treating a result as reliable.
+
+### A prompt pattern to reuse
+
+> In this project, [describe the user-visible behavior]. First inspect the relevant
+> implementation, tests, and docs; summarize the current behavior and propose a
+> minimal plan. Do not edit unrelated files. Then implement the change with a focused
+> regression test, run the relevant checks, and summarize the diff and any limitations.
+
+At every level, treat Copilot's output as a proposal: check the repository context,
+read every changed line, run the appropriate checks, and make sure you can explain
+why the change is correct.
+
 ### Training / data scripts (optional, not needed to run)
 
 Under `Backend/scripts/` (run with the venv active, from `Backend/`):
