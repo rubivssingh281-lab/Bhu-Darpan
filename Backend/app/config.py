@@ -1,6 +1,7 @@
 """Application configuration, loaded from environment / .env file."""
 from __future__ import annotations
 
+import math
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -27,9 +28,10 @@ def _env_int(name: str, default: int, minimum: int | None = None,
 
 def _env_float(name: str, default: float) -> float:
     try:
-        return float(os.getenv(name, str(default)))
+        value = float(os.getenv(name, str(default)))
     except (TypeError, ValueError):
         return default
+    return value if math.isfinite(value) else default
 
 
 class Settings:
