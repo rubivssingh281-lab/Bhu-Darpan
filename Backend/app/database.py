@@ -36,13 +36,13 @@ class _SqliteCollection:
     def _key(doc: dict) -> str:
         return doc.get("id") or doc.get("email") or uuid.uuid4().hex
 
-    def _rows(self, query: dict) -> list[dict]:
+    def _rows(self, query: dict) -> list[tuple[str, dict]]:
         where, params = [], []
         for col in ("id", "email", "owner"):     # use indexed columns when possible
             if col in query:
                 where.append(f"{col}=?")
                 params.append(query[col])
-        sql = f"SELECT data FROM {self._name}"
+        sql = f"SELECT id, data FROM {self._name}"
         if where:
             sql += " WHERE " + " AND ".join(where)
         # A single sqlite3 connection is shared across FastAPI worker threads, and its
@@ -52,12 +52,11 @@ class _SqliteCollection:
         with self._store.lock:
             fetched = self._store.conn.execute(sql, params).fetchall()
         out = []
-        for r in fetched:
-            raw = r[0]
+        for row_id, raw in fetched:
             if not raw:                            # defensive: skip a blank/NULL row
                 continue
             try:
-                out.append(json.loads(raw))
+                out.append((row_id, json.loads(raw)))
             except (ValueError, TypeError):
                 continue
         return out
@@ -72,33 +71,33 @@ class _SqliteCollection:
             self._store.conn.commit()
 
     def find_one(self, query: dict) -> Optional[dict]:
-        for doc in self._rows(query):
+        for _, doc in self._rows(query):
             if self._matches(doc, query):
                 return dict(doc)
         return None
 
     def find(self, query: Optional[dict] = None) -> list[dict]:
         query = query or {}
-        return [dict(d) for d in self._rows(query) if self._matches(d, query)]
+        return [dict(doc) for _, doc in self._rows(query) if self._matches(doc, query)]
 
     def update_one(self, query: dict, update: dict) -> None:
         with self._store.lock:
-            for doc in self._rows(query):
+            for row_id, doc in self._rows(query):
                 if self._matches(doc, query):
                     doc.update(update.get("$set", {}))
                     self._store.conn.execute(
                         f"UPDATE {self._name} SET email=?, owner=?, data=? WHERE id=?",
-                        (doc.get("email"), doc.get("owner"), json.dumps(doc, default=str), self._key(doc)),
+                        (doc.get("email"), doc.get("owner"), json.dumps(doc, default=str), row_id),
                     )
                     self._store.conn.commit()
                     return
 
     def delete_one(self, query: dict) -> int:
         with self._store.lock:
-            for doc in self._rows(query):
+            for row_id, doc in self._rows(query):
                 if self._matches(doc, query):
                     self._store.conn.execute(
-                        f"DELETE FROM {self._name} WHERE id=?", (self._key(doc),))
+                        f"DELETE FROM {self._name} WHERE id=?", (row_id,))
                     self._store.conn.commit()
                     return 1
         return 0

@@ -33,3 +33,12 @@ def test_collection_crud_and_indexed_queries(collection):
     assert collection.delete_one({"id": "record-2"}) == 1
     assert collection.delete_one({"id": "missing"}) == 0
     assert collection.count_documents() == 1
+
+
+def test_generated_row_key_supports_update_and_delete(collection):
+    collection.insert_one({"value": "before"})
+
+    collection.update_one({"value": "before"}, {"$set": {"value": "after"}})
+    assert collection.find_one({"value": "after"}) == {"value": "after"}
+
+    assert collection.delete_one({"value": "after"}) == 1
