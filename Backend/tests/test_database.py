@@ -1,4 +1,6 @@
 """Regression coverage for the SQLite-backed collection interface."""
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from app.database import _SqliteStore
@@ -48,3 +50,19 @@ def test_generated_row_key_supports_update_and_delete(collection):
 def test_collection_rejects_unsafe_names(collection, name):
     with pytest.raises(ValueError, match="unsafe collection name"):
         collection._store.collection(name)
+
+
+def test_concurrent_collection_access_preserves_records(collection):
+    values = range(40)
+
+    def insert(value):
+        collection.insert_one({"id": f"record-{value}", "value": value})
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(insert, values))
+        records = list(executor.map(
+            lambda value: collection.find_one({"id": f"record-{value}"}), values
+        ))
+
+    assert [record["value"] for record in records] == list(values)
+    assert collection.count_documents() == len(values)
