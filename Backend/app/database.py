@@ -119,7 +119,7 @@ class _SqliteStore:
         self.conn.commit()
 
     def collection(self, name: str) -> _SqliteCollection:
-        if not _SAFE.match(name):
+        if not _SAFE.fullmatch(name):
             raise ValueError(f"unsafe collection name: {name!r}")
         with self.lock:
             self.conn.execute(

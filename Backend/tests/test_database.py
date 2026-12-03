@@ -42,3 +42,9 @@ def test_generated_row_key_supports_update_and_delete(collection):
     assert collection.find_one({"value": "after"}) == {"value": "after"}
 
     assert collection.delete_one({"value": "after"}) == 1
+
+
+@pytest.mark.parametrize("name", ["records\n", "records; DROP TABLE users", "Records", ""])
+def test_collection_rejects_unsafe_names(collection, name):
+    with pytest.raises(ValueError, match="unsafe collection name"):
+        collection._store.collection(name)
