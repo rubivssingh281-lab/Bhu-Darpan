@@ -46,6 +46,21 @@ def test_generated_row_key_supports_update_and_delete(collection):
     assert collection.delete_one({"value": "after"}) == 1
 
 
+def test_update_keeps_primary_key_index_in_sync(collection):
+    collection.insert_one({"id": "record-before", "value": 1})
+
+    collection.update_one(
+        {"id": "record-before"},
+        {"$set": {"id": "record-after", "value": 2}},
+    )
+
+    assert collection.find_one({"id": "record-before"}) is None
+    assert collection.find_one({"id": "record-after"}) == {
+        "id": "record-after",
+        "value": 2,
+    }
+
+
 @pytest.mark.parametrize("name", ["records\n", "records; DROP TABLE users", "Records", ""])
 def test_collection_rejects_unsafe_names(collection, name):
     with pytest.raises(ValueError, match="unsafe collection name"):

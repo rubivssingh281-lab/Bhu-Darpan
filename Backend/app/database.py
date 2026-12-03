@@ -85,9 +85,16 @@ class _SqliteCollection:
             for row_id, doc in self._rows(query):
                 if self._matches(doc, query):
                     doc.update(update.get("$set", {}))
+                    new_row_id = doc.get("id") or doc.get("email") or row_id
                     self._store.conn.execute(
-                        f"UPDATE {self._name} SET email=?, owner=?, data=? WHERE id=?",
-                        (doc.get("email"), doc.get("owner"), json.dumps(doc, default=str), row_id),
+                        f"UPDATE {self._name} SET id=?, email=?, owner=?, data=? WHERE id=?",
+                        (
+                            new_row_id,
+                            doc.get("email"),
+                            doc.get("owner"),
+                            json.dumps(doc, default=str),
+                            row_id,
+                        ),
                     )
                     self._store.conn.commit()
                     return
