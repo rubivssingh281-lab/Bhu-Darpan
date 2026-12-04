@@ -1,6 +1,6 @@
 """Regression coverage for the SQLite-backed collection interface."""
 from concurrent.futures import ThreadPoolExecutor
-from threading import Event
+from threading import Event, get_ident
 
 import pytest
 
@@ -135,23 +135,27 @@ def test_concurrent_collection_access_preserves_records(collection):
 
 
 def test_sql_count_waits_for_shared_connection_lock(collection):
-    ready = Event()
-    start_count = Event()
-    completed = Event()
+    connection_lock = collection._store.lock
+    lock_attempted = Event()
+    owner_thread = get_ident()
+
+    class ObservedLock:
+        def __enter__(self):
+            if get_ident() != owner_thread:
+                lock_attempted.set()
+            return connection_lock.__enter__()
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return connection_lock.__exit__(exc_type, exc_value, traceback)
 
     def count_records():
-        ready.set()
-        start_count.wait()
-        result = collection.count_documents()
-        completed.set()
-        return result
+        return collection.count_documents()
 
+    collection._store.lock = ObservedLock()
     with ThreadPoolExecutor(max_workers=1) as executor:
-        with collection._store.lock:
+        with connection_lock:
             future = executor.submit(count_records)
-            assert ready.wait(timeout=1)
-            start_count.set()
-            assert not completed.wait(timeout=0.05)
+            assert lock_attempted.wait(timeout=1)
+            assert not future.done()
 
         assert future.result(timeout=1) == 0
-        assert completed.is_set()
