@@ -110,7 +110,14 @@ class _SqliteCollection:
         return 0
 
     def count_documents(self, query: Optional[dict] = None) -> int:
-        return len(self.find(query or {}))
+        query = query or {}
+        if not query:
+            with self._store.lock:
+                row = self._store.conn.execute(
+                    f"SELECT COUNT(*) FROM {self._name}"
+                ).fetchone()
+            return int(row[0])
+        return len(self.find(query))
 
 
 class _SqliteStore:

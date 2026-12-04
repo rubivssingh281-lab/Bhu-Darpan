@@ -49,6 +49,17 @@ def test_count_documents_matches_empty_indexed_and_unindexed_queries(collection)
     assert collection.count_documents({"kind": "missing"}) == 0
 
 
+def test_unfiltered_count_does_not_load_document_payloads(collection, monkeypatch):
+    collection.insert_one({"id": "record-1"})
+
+    def reject_row_loading(_query):
+        raise AssertionError("unfiltered counts should use SQL COUNT")
+
+    monkeypatch.setattr(collection, "_rows", reject_row_loading)
+
+    assert collection.count_documents() == 1
+
+
 def test_generated_row_key_supports_update_and_delete(collection):
     collection.insert_one({"value": "before"})
 
