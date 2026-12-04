@@ -37,6 +37,18 @@ def test_collection_crud_and_indexed_queries(collection):
     assert collection.count_documents() == 1
 
 
+def test_count_documents_matches_empty_indexed_and_unindexed_queries(collection):
+    collection.insert_one({"id": "record-1", "owner": "alice", "kind": "forecast"})
+    collection.insert_one({"id": "record-2", "owner": "alice", "kind": "analysis"})
+    collection.insert_one({"id": "record-3", "owner": "bob", "kind": "forecast"})
+
+    assert collection.count_documents() == 3
+    assert collection.count_documents({"owner": "alice"}) == 2
+    assert collection.count_documents({"kind": "forecast"}) == 2
+    assert collection.count_documents({"owner": "alice", "kind": "forecast"}) == 1
+    assert collection.count_documents({"kind": "missing"}) == 0
+
+
 def test_generated_row_key_supports_update_and_delete(collection):
     collection.insert_one({"value": "before"})
 
