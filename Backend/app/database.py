@@ -111,10 +111,18 @@ class _SqliteCollection:
 
     def count_documents(self, query: Optional[dict] = None) -> int:
         query = query or {}
-        if not query:
+        indexed_columns = {"id", "email", "owner"}
+        can_count_in_sql = query.keys() <= indexed_columns and all(
+            value is not None for value in query.values()
+        )
+        if "id" in query and not query["id"]:
+            can_count_in_sql = False
+        if can_count_in_sql:
+            where = " WHERE " + " AND ".join(f"{key}=?" for key in query) if query else ""
             with self._store.lock:
                 row = self._store.conn.execute(
-                    f"SELECT COUNT(*) FROM {self._name}"
+                    f"SELECT COUNT(*) FROM {self._name}{where}",
+                    list(query.values()),
                 ).fetchone()
             return int(row[0])
         return len(self.find(query))

@@ -60,6 +60,23 @@ def test_unfiltered_count_does_not_load_document_payloads(collection, monkeypatc
     assert collection.count_documents() == 1
 
 
+def test_indexed_count_does_not_load_document_payloads(collection, monkeypatch):
+    collection.insert_one({
+        "id": "record-1",
+        "email": "alice@example.test",
+        "owner": "alice",
+    })
+
+    def reject_row_loading(_query):
+        raise AssertionError("indexed counts should use SQL COUNT")
+
+    monkeypatch.setattr(collection, "_rows", reject_row_loading)
+
+    assert collection.count_documents({"id": "record-1"}) == 1
+    assert collection.count_documents({"email": "alice@example.test"}) == 1
+    assert collection.count_documents({"owner": "alice"}) == 1
+
+
 def test_generated_row_key_supports_update_and_delete(collection):
     collection.insert_one({"value": "before"})
 
