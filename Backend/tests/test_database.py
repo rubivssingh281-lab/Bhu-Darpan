@@ -1,5 +1,6 @@
 """Regression coverage for the SQLite-backed collection interface."""
 from concurrent.futures import ThreadPoolExecutor
+from threading import Event, get_ident
 
 import pytest
 
@@ -35,6 +36,56 @@ def test_collection_crud_and_indexed_queries(collection):
     assert collection.delete_one({"id": "record-2"}) == 1
     assert collection.delete_one({"id": "missing"}) == 0
     assert collection.count_documents() == 1
+
+
+def test_count_documents_matches_empty_indexed_and_unindexed_queries(collection):
+    collection.insert_one({"id": "record-1", "owner": "alice", "kind": "forecast"})
+    collection.insert_one({"id": "record-2", "owner": "alice", "kind": "analysis"})
+    collection.insert_one({"id": "record-3", "owner": "bob", "kind": "forecast"})
+
+    assert collection.count_documents() == 3
+    assert collection.count_documents({"owner": "alice"}) == 2
+    assert collection.count_documents({"kind": "forecast"}) == 2
+    assert collection.count_documents({"owner": "alice", "kind": "forecast"}) == 1
+    assert collection.count_documents({"kind": "missing"}) == 0
+
+
+def test_unfiltered_count_does_not_load_document_payloads(collection, monkeypatch):
+    collection.insert_one({"id": "record-1"})
+
+    def reject_row_loading(_query):
+        raise AssertionError("unfiltered counts should use SQL COUNT")
+
+    monkeypatch.setattr(collection, "_rows", reject_row_loading)
+
+    assert collection.count_documents() == 1
+
+
+def test_indexed_count_does_not_load_document_payloads(collection, monkeypatch):
+    collection.insert_one({
+        "id": "record-1",
+        "email": "alice@example.test",
+        "owner": "alice",
+    })
+
+    def reject_row_loading(_query):
+        raise AssertionError("indexed counts should use SQL COUNT")
+
+    monkeypatch.setattr(collection, "_rows", reject_row_loading)
+
+    assert collection.count_documents({"id": "record-1"}) == 1
+    assert collection.count_documents({"email": "alice@example.test"}) == 1
+    assert collection.count_documents({"owner": "alice"}) == 1
+
+
+def test_count_documents_preserves_null_and_falsy_id_queries(collection):
+    collection.insert_one({"id": "record-1", "email": None, "owner": "alice"})
+    collection.insert_one({"value": "missing-id"})
+    collection.insert_one({"id": "", "email": "empty@example.test"})
+
+    assert collection.count_documents({"email": None}) == 2
+    assert collection.count_documents({"id": None}) == 1
+    assert collection.count_documents({"id": ""}) == 1
 
 
 def test_generated_row_key_supports_update_and_delete(collection):
@@ -81,3 +132,30 @@ def test_concurrent_collection_access_preserves_records(collection):
 
     assert [record["value"] for record in records] == list(values)
     assert collection.count_documents() == len(values)
+
+
+def test_sql_count_waits_for_shared_connection_lock(collection):
+    connection_lock = collection._store.lock
+    lock_attempted = Event()
+    owner_thread = get_ident()
+
+    class ObservedLock:
+        def __enter__(self):
+            if get_ident() != owner_thread:
+                lock_attempted.set()
+            return connection_lock.__enter__()
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return connection_lock.__exit__(exc_type, exc_value, traceback)
+
+    def count_records():
+        return collection.count_documents()
+
+    collection._store.lock = ObservedLock()
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with connection_lock:
+            future = executor.submit(count_records)
+            assert lock_attempted.wait(timeout=1)
+            assert not future.done()
+
+        assert future.result(timeout=1) == 0
