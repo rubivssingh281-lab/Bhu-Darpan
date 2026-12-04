@@ -77,6 +77,16 @@ def test_indexed_count_does_not_load_document_payloads(collection, monkeypatch):
     assert collection.count_documents({"owner": "alice"}) == 1
 
 
+def test_count_documents_preserves_null_and_falsy_id_queries(collection):
+    collection.insert_one({"id": "record-1", "email": None, "owner": "alice"})
+    collection.insert_one({"value": "missing-id"})
+    collection.insert_one({"id": "", "email": "empty@example.test"})
+
+    assert collection.count_documents({"email": None}) == 2
+    assert collection.count_documents({"id": None}) == 1
+    assert collection.count_documents({"id": ""}) == 1
+
+
 def test_generated_row_key_supports_update_and_delete(collection):
     collection.insert_one({"value": "before"})
 
