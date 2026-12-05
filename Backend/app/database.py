@@ -43,11 +43,8 @@ class _SqliteCollection:
                 value = query[col]
                 if col == "id" and not value:
                     continue
-                if value is None:
-                    where.append(f"{col} IS NULL")
-                else:
-                    where.append(f"{col}=?")
-                    params.append(value)
+                where.append(f"{col}=?")
+                params.append(value)
         sql = f"SELECT id, data FROM {self._name}"
         if where:
             sql += " WHERE " + " AND ".join(where)
@@ -118,23 +115,18 @@ class _SqliteCollection:
     def count_documents(self, query: Optional[dict] = None) -> int:
         query = query or {}
         indexed_columns = {"id", "email", "owner"}
-        can_count_in_sql = query.keys() <= indexed_columns
+        can_count_in_sql = query.keys() <= indexed_columns and all(
+            value is not None for value in query.values()
+        )
         if "id" in query and not query["id"]:
             can_count_in_sql = False
         if can_count_in_sql:
-            clauses = []
-            params = []
-            for key, value in query.items():
-                if value is None:
-                    clauses.append(f"{key} IS NULL")
-                else:
-                    clauses.append(f"{key}=?")
-                    params.append(value)
+            clauses = [f"{key}=?" for key in query]
             where = " WHERE " + " AND ".join(clauses) if clauses else ""
             with self._store.lock:
                 row = self._store.conn.execute(
                     f"SELECT COUNT(*) FROM {self._name}{where}",
-                    params,
+                    list(query.values()),
                 ).fetchone()
             return int(row[0])
         return len(self.find(query))
