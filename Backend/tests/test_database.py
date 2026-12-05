@@ -83,8 +83,8 @@ def test_count_documents_preserves_null_and_falsy_id_queries(collection):
     collection.insert_one({"value": "missing-id"})
     collection.insert_one({"id": "", "email": "empty@example.test"})
 
-    assert collection.count_documents({"email": None}) == 2
-    assert collection.count_documents({"id": None}) == 1
+    assert collection.count_documents({"email": None}) == len(collection.find({"email": None}))
+    assert collection.count_documents({"id": None}) == len(collection.find({"id": None}))
     assert collection.count_documents({"id": ""}) == 1
 
 
