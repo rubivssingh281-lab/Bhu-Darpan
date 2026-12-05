@@ -48,7 +48,11 @@ _WMO = {
 
 
 def _describe(code):
-    return _WMO.get(int(code) if code is not None else -1, ("—", "\U0001f321️"))
+    try:
+        code = int(code) if code is not None else -1
+    except (TypeError, ValueError, OverflowError):
+        code = -1
+    return _WMO.get(code, ("—", "\U0001f321️"))
 
 
 def _finite_number(value):
@@ -132,6 +136,23 @@ def current(region: str = "jk") -> dict:
                 raise RuntimeError(
                     f"Open-Meteo returned {len(locs)} locations for {len(STATIONS)} requested stations"
                 )
+            daily_fields = (
+                "temperature_2m_max",
+                "temperature_2m_min",
+                "precipitation_probability_max",
+            )
+            if any(
+                not isinstance(loc, dict)
+                or not isinstance(loc.get("current"), dict)
+                or not isinstance(loc.get("daily"), dict)
+                or any(
+                    not isinstance(loc["daily"].get(field), list)
+                    or not loc["daily"][field]
+                    for field in daily_fields
+                )
+                for loc in locs
+            ):
+                raise RuntimeError("Open-Meteo returned a malformed station forecast")
         except Exception:
             _cache["fail_until"] = now + _FAIL_COOLDOWN
             return _cache["data"] if _cache["data"] is not None else _station_fallback()
