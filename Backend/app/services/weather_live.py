@@ -9,6 +9,7 @@ https://open-meteo.com/en/docs
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from threading import Lock
 
 import requests
@@ -18,7 +19,16 @@ from .weather_live_payload import parse_forecast
 _FORECAST = "https://api.open-meteo.com/v1/forecast"
 _TTL = 1800  # seconds — cache a pull for 30 minutes to respect upstream rate limits
 _FAIL_COOLDOWN = 180  # seconds — avoid bursting Open-Meteo after a 429/error
-_cache: dict = {"at": 0.0, "fail_until": 0.0, "data": None}
+
+
+@dataclass
+class _WeatherCache:
+    updated_at: float = 0.0
+    fail_until: float = 0.0
+    data: dict | None = None
+
+
+_cache = _WeatherCache()
 _cache_lock = Lock()
 
 # Representative J&K stations across the valley, plains, high Himalaya and Ladakh.
@@ -78,10 +88,10 @@ def _station_fallback() -> dict:
 def current(region: str = "jk") -> dict:
     now = time.time()
     with _cache_lock:
-        if _cache["data"] is not None and now - _cache["at"] < _TTL:
-            return _cache["data"]
-        if now < _cache["fail_until"]:
-            return _cache["data"] if _cache["data"] is not None else _station_fallback()
+        if _cache.data is not None and now - _cache.updated_at < _TTL:
+            return _cache.data
+        if now < _cache.fail_until:
+            return _cache.data if _cache.data is not None else _station_fallback()
 
         # Keep the upstream request inside the cache lock so concurrent dashboard
         # polls share one fetch instead of sending a burst to Open-Meteo.
@@ -101,8 +111,10 @@ def current(region: str = "jk") -> dict:
             payload = r.json()
             out = parse_forecast(payload, STATIONS)
         except Exception:
-            _cache["fail_until"] = now + _FAIL_COOLDOWN
-            return _cache["data"] if _cache["data"] is not None else _station_fallback()
+            _cache.fail_until = now + _FAIL_COOLDOWN
+            return _cache.data if _cache.data is not None else _station_fallback()
 
-        _cache.update(at=now, data=out)
+        _cache.updated_at = now
+        _cache.data = out
+        _cache.fail_until = 0.0
         return out

@@ -15,7 +15,7 @@ def test_current_falls_back_on_partial_station_payload(monkeypatch):
     monkeypatch.setattr(
         weather_live,
         "_cache",
-        {"at": 0.0, "fail_until": 0.0, "data": None},
+        weather_live._WeatherCache(),
     )
     fallback = {"source": "synthetic fallback"}
     monkeypatch.setattr(weather_live, "_station_fallback", lambda: fallback)
@@ -35,7 +35,7 @@ def test_current_falls_back_on_malformed_station_payload(monkeypatch):
     monkeypatch.setattr(
         weather_live,
         "_cache",
-        {"at": 0.0, "fail_until": 0.0, "data": None},
+        weather_live._WeatherCache(),
     )
     fallback = {"source": "synthetic fallback"}
     monkeypatch.setattr(weather_live, "_station_fallback", lambda: fallback)
@@ -46,11 +46,11 @@ def test_current_falls_back_on_malformed_station_payload(monkeypatch):
 
 def test_current_reuses_fresh_cached_forecast(monkeypatch):
     cached = {"source": "cached forecast"}
-    monkeypatch.setattr(weather_live, "_cache", {
-        "at": 900.0,
-        "fail_until": 0.0,
-        "data": cached,
-    })
+    monkeypatch.setattr(
+        weather_live,
+        "_cache",
+        weather_live._WeatherCache(updated_at=900.0, data=cached),
+    )
     monkeypatch.setattr(weather_live.time, "time", lambda: 1000.0)
     monkeypatch.setattr(
         weather_live.requests,
@@ -63,11 +63,11 @@ def test_current_reuses_fresh_cached_forecast(monkeypatch):
 
 def test_current_uses_stale_cache_during_upstream_cooldown(monkeypatch):
     cached = {"source": "stale forecast"}
-    monkeypatch.setattr(weather_live, "_cache", {
-        "at": 0.0,
-        "fail_until": 1100.0,
-        "data": cached,
-    })
+    monkeypatch.setattr(
+        weather_live,
+        "_cache",
+        weather_live._WeatherCache(fail_until=1100.0, data=cached),
+    )
     monkeypatch.setattr(weather_live.time, "time", lambda: 1000.0)
     monkeypatch.setattr(
         weather_live.requests,
