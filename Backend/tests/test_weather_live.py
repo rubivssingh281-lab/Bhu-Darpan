@@ -1,6 +1,7 @@
 """Focused tests for live weather response validation."""
 
 from app.services import weather_live
+from app.services.weather_live_payload import describe_weather_code, finite_number
 
 
 def test_current_falls_back_on_partial_station_payload(monkeypatch):
@@ -43,10 +44,10 @@ def test_current_falls_back_on_malformed_station_payload(monkeypatch):
     assert weather_live.current() == fallback
 
 
-def test_finite_number_rejects_invalid_upstream_values():
-    assert weather_live._finite_number("12.5") == 12.5
-    assert weather_live._finite_number("not-a-number") is None
-
-
 def test_describe_uses_unknown_condition_for_invalid_weather_codes():
-    assert weather_live._describe("not-a-code") == ("—", "\U0001f321️")
+    assert describe_weather_code("not-a-code") == ("—", "\U0001f321️")
+
+
+def test_finite_number_rejects_invalid_upstream_values():
+    assert finite_number("12.5") == 12.5
+    assert finite_number("not-a-number") is None
