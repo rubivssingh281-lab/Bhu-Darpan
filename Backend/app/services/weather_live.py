@@ -15,6 +15,7 @@ from threading import Lock
 import requests
 
 from .weather_live_payload import parse_forecast
+from .weather_live_request import build_forecast_params
 
 _FORECAST = "https://api.open-meteo.com/v1/forecast"
 _TTL = 1800  # seconds — cache a pull for 30 minutes to respect upstream rate limits
@@ -95,18 +96,12 @@ def current(region: str = "jk") -> dict:
 
         # Keep the upstream request inside the cache lock so concurrent dashboard
         # polls share one fetch instead of sending a burst to Open-Meteo.
-        lat = ",".join(f"{s[1]:.4f}" for s in STATIONS)
-        lon = ",".join(f"{s[2]:.4f}" for s in STATIONS)
-        params = {
-            "latitude": lat, "longitude": lon,
-            "current": "temperature_2m,relative_humidity_2m,apparent_temperature,"
-                       "precipitation,weather_code,wind_speed_10m",
-            "daily": "weather_code,temperature_2m_max,temperature_2m_min,"
-                     "precipitation_sum,precipitation_probability_max",
-            "timezone": "Asia/Kolkata", "forecast_days": 1,
-        }
         try:
-            r = requests.get(_FORECAST, params=params, timeout=15)
+            r = requests.get(
+                _FORECAST,
+                params=build_forecast_params(STATIONS),
+                timeout=15,
+            )
             r.raise_for_status()
             payload = r.json()
             out = parse_forecast(payload, STATIONS)
