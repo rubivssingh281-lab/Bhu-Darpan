@@ -38,6 +38,18 @@ def test_collection_crud_and_indexed_queries(collection):
     assert collection.count_documents() == 1
 
 
+def test_sql_keyword_collection_names_are_supported(collection):
+    orders = collection._store.collection("order")
+    orders.insert_one({"id": "order-1", "owner": "alice"})
+
+    assert orders.find_one({"id": "order-1"}) == {
+        "id": "order-1",
+        "owner": "alice",
+    }
+    assert orders.count_documents({"owner": "alice"}) == 1
+    assert orders.delete_one({"id": "order-1"}) == 1
+
+
 def test_count_documents_matches_empty_indexed_and_unindexed_queries(collection):
     collection.insert_one({"id": "record-1", "owner": "alice", "kind": "forecast"})
     collection.insert_one({"id": "record-2", "owner": "alice", "kind": "analysis"})

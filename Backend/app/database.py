@@ -27,6 +27,7 @@ class _SqliteCollection:
     def __init__(self, store: "_SqliteStore", name: str) -> None:
         self._store = store
         self._name = name
+        self._table = f'"{name}"'
 
     @staticmethod
     def _matches(doc: dict, query: dict) -> bool:
@@ -48,7 +49,7 @@ class _SqliteCollection:
                 else:
                     where.append(f"{col}=?")
                     params.append(value)
-        sql = f"SELECT id, data FROM {self._name}"
+        sql = f"SELECT id, data FROM {self._table}"
         if where:
             sql += " WHERE " + " AND ".join(where)
         # A single sqlite3 connection is shared across FastAPI worker threads, and its
@@ -71,7 +72,7 @@ class _SqliteCollection:
         with self._store.lock:
             key = self._key(doc)
             self._store.conn.execute(
-                f"INSERT OR REPLACE INTO {self._name} (id, email, owner, data) VALUES (?,?,?,?)",
+                f"INSERT OR REPLACE INTO {self._table} (id, email, owner, data) VALUES (?,?,?,?)",
                 (key, doc.get("email"), doc.get("owner"), json.dumps(doc, default=str)),
             )
             self._store.conn.commit()
@@ -93,7 +94,7 @@ class _SqliteCollection:
                     doc.update(update.get("$set", {}))
                     new_row_id = doc.get("id") or doc.get("email") or row_id
                     self._store.conn.execute(
-                        f"UPDATE {self._name} SET id=?, email=?, owner=?, data=? WHERE id=?",
+                        f"UPDATE {self._table} SET id=?, email=?, owner=?, data=? WHERE id=?",
                         (
                             new_row_id,
                             doc.get("email"),
@@ -110,7 +111,7 @@ class _SqliteCollection:
             for row_id, doc in self._rows(query):
                 if self._matches(doc, query):
                     self._store.conn.execute(
-                        f"DELETE FROM {self._name} WHERE id=?", (row_id,))
+                        f"DELETE FROM {self._table} WHERE id=?", (row_id,))
                     self._store.conn.commit()
                     return 1
         return 0
@@ -137,7 +138,7 @@ class _SqliteCollection:
             where = " WHERE " + " AND ".join(clauses) if clauses else ""
             with self._store.lock:
                 row = self._store.conn.execute(
-                    f"SELECT COUNT(*) FROM {self._name}{where}",
+                    f"SELECT COUNT(*) FROM {self._table}{where}",
                     params,
                 ).fetchone()
             return int(row[0])
@@ -161,10 +162,12 @@ class _SqliteStore:
             raise ValueError(f"unsafe collection name: {name!r}")
         with self.lock:
             self.conn.execute(
-                f"CREATE TABLE IF NOT EXISTS {name} "
+                f'CREATE TABLE IF NOT EXISTS "{name}" '
                 f"(id TEXT PRIMARY KEY, email TEXT, owner TEXT, data TEXT NOT NULL)")
-            self.conn.execute(f"CREATE INDEX IF NOT EXISTS idx_{name}_email ON {name}(email)")
-            self.conn.execute(f"CREATE INDEX IF NOT EXISTS idx_{name}_owner ON {name}(owner)")
+            self.conn.execute(
+                f'CREATE INDEX IF NOT EXISTS idx_{name}_email ON "{name}"(email)')
+            self.conn.execute(
+                f'CREATE INDEX IF NOT EXISTS idx_{name}_owner ON "{name}"(owner)')
             self.conn.commit()
         return _SqliteCollection(self, name)
 
