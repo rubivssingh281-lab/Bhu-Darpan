@@ -83,9 +83,42 @@ def test_count_documents_preserves_null_and_falsy_id_queries(collection):
     collection.insert_one({"value": "missing-id"})
     collection.insert_one({"id": "", "email": "empty@example.test"})
 
-    assert collection.count_documents({"email": None}) == len(collection.find({"email": None}))
+    assert collection.find({"email": None}) == [
+        {"id": "record-1", "email": None, "owner": "alice"},
+        {"value": "missing-id"},
+    ]
+    assert collection.count_documents({"email": None}) == 2
     assert collection.count_documents({"id": None}) == len(collection.find({"id": None}))
     assert collection.count_documents({"id": ""}) == 1
+
+
+def test_null_indexed_count_does_not_load_document_payloads(collection, monkeypatch):
+    collection.insert_one({"id": "record-null", "email": None, "owner": None})
+    collection.insert_one({"id": "record-missing"})
+    collection.insert_one({"id": "record-set", "email": "alice@example.test", "owner": "alice"})
+
+    def reject_row_loading(_query):
+        raise AssertionError("null indexed counts should use SQL COUNT")
+
+    monkeypatch.setattr(collection, "_rows", reject_row_loading)
+
+    assert collection.count_documents({"email": None}) == 2
+    assert collection.count_documents({"owner": None}) == 2
+
+
+def test_find_matches_null_and_missing_indexed_fields(collection):
+    collection.insert_one({"id": "record-null", "email": None, "owner": None})
+    collection.insert_one({"id": "record-missing"})
+    collection.insert_one({"id": "record-set", "email": "alice@example.test", "owner": "alice"})
+
+    assert {doc["id"] for doc in collection.find({"email": None})} == {
+        "record-null",
+        "record-missing",
+    }
+    assert {doc["id"] for doc in collection.find({"owner": None})} == {
+        "record-null",
+        "record-missing",
+    }
 
 
 def test_generated_row_key_supports_update_and_delete(collection):
