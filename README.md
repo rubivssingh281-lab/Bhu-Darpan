@@ -235,6 +235,22 @@ official GitHub Copilot certification levels.
 - Have Copilot explain assumptions and limitations; verify the metrics and inputs
   independently before treating a result as reliable.
 
+### Level 5 — Review and explain the change
+
+- Ask Copilot to review the finished diff for correctness, edge cases, and unintended
+  behavior—not just style. Require each finding to point to the changed code and a
+  concrete failure scenario.
+- Check each finding against the implementation and tests. Add a regression test for
+  valid findings, and record why any suggestion does not apply.
+- Before committing, explain the behavior change, the checks you ran, and any remaining
+  limitation without relying on Copilot's summary.
+
+### Keep evidence of your practice
+
+For each exercise, write down the expected behavior before editing, the test or
+evaluation that verifies it, and one design choice you can explain. This makes it
+easier to distinguish verified understanding from code that merely looks plausible.
+
 ### A prompt pattern to reuse
 
 > In this project, [describe the user-visible behavior]. First inspect the relevant
