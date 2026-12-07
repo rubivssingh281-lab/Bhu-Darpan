@@ -58,7 +58,31 @@ def test_current_reuses_fresh_cached_forecast(monkeypatch):
         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("unexpected fetch")),
     )
 
-    assert weather_live.current() is cached
+    result = weather_live.current()
+
+    assert result == cached
+    assert result is not cached
+
+
+def test_current_does_not_expose_mutable_cached_station_data(monkeypatch):
+    cached = {"stations": [{"name": "Srinagar"}]}
+    monkeypatch.setattr(
+        weather_live,
+        "_cache",
+        weather_live._WeatherCache(updated_at=900.0, data=cached),
+    )
+    monkeypatch.setattr(weather_live.time, "time", lambda: 1000.0)
+    monkeypatch.setattr(
+        weather_live.requests,
+        "get",
+        lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("unexpected fetch")),
+    )
+
+    result = weather_live.current()
+    result["stations"][0]["name"] = "modified"
+
+    assert cached["stations"][0]["name"] == "Srinagar"
+    assert weather_live.current()["stations"][0]["name"] == "Srinagar"
 
 
 def test_current_uses_stale_cache_during_upstream_cooldown(monkeypatch):
@@ -75,7 +99,10 @@ def test_current_uses_stale_cache_during_upstream_cooldown(monkeypatch):
         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("unexpected fetch")),
     )
 
-    assert weather_live.current() is cached
+    result = weather_live.current()
+
+    assert result == cached
+    assert result is not cached
 
 
 def test_describe_uses_unknown_condition_for_invalid_weather_codes():

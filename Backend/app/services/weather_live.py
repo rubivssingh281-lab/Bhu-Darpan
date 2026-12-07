@@ -9,6 +9,7 @@ https://open-meteo.com/en/docs
 from __future__ import annotations
 
 import time
+from copy import deepcopy
 from dataclasses import dataclass
 from threading import Lock
 
@@ -90,9 +91,9 @@ def current(region: str = "jk") -> dict:
     now = time.time()
     with _cache_lock:
         if _cache.data is not None and now - _cache.updated_at < _TTL:
-            return _cache.data
+            return deepcopy(_cache.data)
         if now < _cache.fail_until:
-            return _cache.data if _cache.data is not None else _station_fallback()
+            return deepcopy(_cache.data) if _cache.data is not None else _station_fallback()
 
         # Keep the upstream request inside the cache lock so concurrent dashboard
         # polls share one fetch instead of sending a burst to Open-Meteo.
@@ -107,9 +108,9 @@ def current(region: str = "jk") -> dict:
             out = parse_forecast(payload, STATIONS)
         except Exception:
             _cache.fail_until = now + _FAIL_COOLDOWN
-            return _cache.data if _cache.data is not None else _station_fallback()
+            return deepcopy(_cache.data) if _cache.data is not None else _station_fallback()
 
         _cache.updated_at = now
         _cache.data = out
         _cache.fail_until = 0.0
-        return out
+        return deepcopy(out)
