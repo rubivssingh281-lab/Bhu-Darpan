@@ -88,7 +88,7 @@ def _station_fallback() -> dict:
 
 
 def current(region: str = "jk") -> dict:
-    now = time.time()
+    now = time.monotonic()
     with _cache_lock:
         if _cache.data is not None and now - _cache.updated_at < _TTL:
             return deepcopy(_cache.data)
@@ -107,10 +107,10 @@ def current(region: str = "jk") -> dict:
             payload = r.json()
             out = parse_forecast(payload, STATIONS)
         except Exception:
-            _cache.fail_until = time.time() + _FAIL_COOLDOWN
+            _cache.fail_until = time.monotonic() + _FAIL_COOLDOWN
             return deepcopy(_cache.data) if _cache.data is not None else _station_fallback()
 
-        _cache.updated_at = time.time()
+        _cache.updated_at = time.monotonic()
         _cache.data = out
         _cache.fail_until = 0.0
         return deepcopy(out)

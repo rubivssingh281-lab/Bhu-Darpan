@@ -51,7 +51,7 @@ def test_current_reuses_fresh_cached_forecast(monkeypatch):
         "_cache",
         weather_live._WeatherCache(updated_at=900.0, data=cached),
     )
-    monkeypatch.setattr(weather_live.time, "time", lambda: 1000.0)
+    monkeypatch.setattr(weather_live.time, "monotonic", lambda: 1000.0)
     monkeypatch.setattr(
         weather_live.requests,
         "get",
@@ -75,7 +75,7 @@ def test_current_starts_cache_ttl_after_successful_fetch(monkeypatch):
     times = iter((1000.0, 1010.0))
     cache = weather_live._WeatherCache()
     monkeypatch.setattr(weather_live, "_cache", cache)
-    monkeypatch.setattr(weather_live.time, "time", lambda: next(times))
+    monkeypatch.setattr(weather_live.time, "monotonic", lambda: next(times))
     monkeypatch.setattr(weather_live.requests, "get", lambda *args, **kwargs: Response())
     forecast = {"source": "parsed forecast"}
     monkeypatch.setattr(weather_live, "parse_forecast", lambda payload, stations: forecast)
@@ -88,7 +88,7 @@ def test_current_starts_failure_cooldown_after_failed_fetch(monkeypatch):
     times = iter((1000.0, 1010.0))
     cache = weather_live._WeatherCache()
     monkeypatch.setattr(weather_live, "_cache", cache)
-    monkeypatch.setattr(weather_live.time, "time", lambda: next(times))
+    monkeypatch.setattr(weather_live.time, "monotonic", lambda: next(times))
     monkeypatch.setattr(
         weather_live.requests,
         "get",
@@ -127,7 +127,7 @@ def test_current_does_not_expose_mutable_cached_station_data(monkeypatch):
         "_cache",
         weather_live._WeatherCache(updated_at=900.0, data=cached),
     )
-    monkeypatch.setattr(weather_live.time, "time", lambda: 1000.0)
+    monkeypatch.setattr(weather_live.time, "monotonic", lambda: 1000.0)
     monkeypatch.setattr(
         weather_live.requests,
         "get",
@@ -148,7 +148,7 @@ def test_current_uses_stale_cache_during_upstream_cooldown(monkeypatch):
         "_cache",
         weather_live._WeatherCache(fail_until=1100.0, data=cached),
     )
-    monkeypatch.setattr(weather_live.time, "time", lambda: 1000.0)
+    monkeypatch.setattr(weather_live.time, "monotonic", lambda: 1000.0)
     monkeypatch.setattr(
         weather_live.requests,
         "get",
