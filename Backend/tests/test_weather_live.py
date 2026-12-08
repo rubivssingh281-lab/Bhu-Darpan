@@ -64,6 +64,42 @@ def test_current_reuses_fresh_cached_forecast(monkeypatch):
     assert result is not cached
 
 
+def test_current_starts_cache_ttl_after_successful_fetch(monkeypatch):
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {}
+
+    times = iter((1000.0, 1010.0))
+    cache = weather_live._WeatherCache()
+    monkeypatch.setattr(weather_live, "_cache", cache)
+    monkeypatch.setattr(weather_live.time, "time", lambda: next(times))
+    monkeypatch.setattr(weather_live.requests, "get", lambda *args, **kwargs: Response())
+    forecast = {"source": "parsed forecast"}
+    monkeypatch.setattr(weather_live, "parse_forecast", lambda payload, stations: forecast)
+
+    assert weather_live.current() == forecast
+    assert cache.updated_at == 1010.0
+
+
+def test_current_starts_failure_cooldown_after_failed_fetch(monkeypatch):
+    times = iter((1000.0, 1010.0))
+    cache = weather_live._WeatherCache()
+    monkeypatch.setattr(weather_live, "_cache", cache)
+    monkeypatch.setattr(weather_live.time, "time", lambda: next(times))
+    monkeypatch.setattr(
+        weather_live.requests,
+        "get",
+        lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("upstream unavailable")),
+    )
+    monkeypatch.setattr(weather_live, "_station_fallback", lambda: {"source": "fallback"})
+
+    assert weather_live.current() == {"source": "fallback"}
+    assert cache.fail_until == 1010.0 + weather_live._FAIL_COOLDOWN
+
+
 def test_current_does_not_expose_mutable_cached_station_data(monkeypatch):
     cached = {"stations": [{"name": "Srinagar"}]}
     monkeypatch.setattr(
