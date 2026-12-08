@@ -100,6 +100,26 @@ def test_current_starts_failure_cooldown_after_failed_fetch(monkeypatch):
     assert cache.fail_until == 1010.0 + weather_live._FAIL_COOLDOWN
 
 
+def test_current_uses_monotonic_time_for_cache_deadlines(monkeypatch):
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {}
+
+    cache = weather_live._WeatherCache()
+    monkeypatch.setattr(weather_live, "_cache", cache)
+    monkeypatch.setattr(weather_live.time, "time", lambda: 9000.0)
+    monkeypatch.setattr(weather_live.time, "monotonic", lambda: 123.0)
+    monkeypatch.setattr(weather_live.requests, "get", lambda *args, **kwargs: Response())
+    forecast = {"source": "parsed forecast"}
+    monkeypatch.setattr(weather_live, "parse_forecast", lambda payload, stations: forecast)
+
+    assert weather_live.current() == forecast
+    assert cache.updated_at == 123.0
+
+
 def test_current_does_not_expose_mutable_cached_station_data(monkeypatch):
     cached = {"stations": [{"name": "Srinagar"}]}
     monkeypatch.setattr(
