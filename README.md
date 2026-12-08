@@ -251,6 +251,16 @@ For each exercise, write down the expected behavior before editing, the test or
 evaluation that verifies it, and one design choice you can explain. This makes it
 easier to distinguish verified understanding from code that merely looks plausible.
 
+### Practice exercise — cache timing
+
+- Read `Backend/app/services/weather_live.py` and its weather tests. State when the
+  cache TTL and upstream-failure cooldown should begin, including what happens if a
+  request takes time or the system clock changes.
+- Ask Copilot to write deterministic tests using a controlled clock before changing
+  the implementation. Confirm the tests fail for the old behavior.
+- Implement the smallest fix, run the focused weather tests and Ruff, then explain
+  why elapsed-time deadlines use a monotonic clock and why they start after a request.
+
 ### A prompt pattern to reuse
 
 > In this project, [describe the user-visible behavior]. First inspect the relevant
