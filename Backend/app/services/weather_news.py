@@ -9,6 +9,7 @@ are treated purely as data for display — never as instructions.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 import time
 from threading import Lock
 from urllib.parse import urlparse
@@ -100,7 +101,7 @@ def headlines(region: str = "jk", limit: int = 8) -> dict:
         if (_cache["data"] is not None
                 and _cache["key"] == cache_key
                 and now - _cache["at"] < _TTL):
-            return _cache["data"]
+            return deepcopy(_cache["data"])
 
         fetch = _fetch_gnews if provider == "gnews" else _fetch_newsapi
         articles = fetch(settings.news_api_key, limit)
@@ -119,4 +120,4 @@ def headlines(region: str = "jk", limit: int = 8) -> dict:
         out = {"configured": True, "provider": provider, "region": "Jammu & Kashmir",
                "count": len(clean), "articles": clean}
         _cache.update(at=now, key=cache_key, data=out)
-        return out
+        return deepcopy(out)
