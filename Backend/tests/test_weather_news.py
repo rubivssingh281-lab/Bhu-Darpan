@@ -1,5 +1,88 @@
 """Focused tests for weather news result limits."""
+import pytest
+
 from app.services import weather_news
+
+
+class _Response:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self.payload
+
+
+@pytest.mark.parametrize("fetcher", [weather_news._fetch_newsapi, weather_news._fetch_gnews])
+def test_provider_rejects_non_object_response(monkeypatch, fetcher):
+    monkeypatch.setattr(weather_news.requests, "get", lambda *args, **kwargs: _Response([]))
+
+    with pytest.raises(RuntimeError, match="malformed response"):
+        fetcher("test-key", 5)
+
+
+@pytest.mark.parametrize("fetcher", [weather_news._fetch_newsapi, weather_news._fetch_gnews])
+def test_provider_rejects_non_list_articles(monkeypatch, fetcher):
+    payload = {"status": "ok", "articles": None}
+    monkeypatch.setattr(
+        weather_news.requests, "get", lambda *args, **kwargs: _Response(payload)
+    )
+
+    with pytest.raises(RuntimeError, match="malformed response"):
+        fetcher("test-key", 5)
+
+
+@pytest.mark.parametrize(
+    ("fetcher", "payload"),
+    [
+        (
+            weather_news._fetch_newsapi,
+            {
+                "status": "ok",
+                "articles": [
+                    None,
+                    {
+                        "title": "Snow expected",
+                        "description": "Forecast",
+                        "url": "https://example.test/story",
+                        "source": "Example Wire",
+                    },
+                ],
+            },
+        ),
+        (
+            weather_news._fetch_gnews,
+            {
+                "articles": [
+                    None,
+                    {
+                        "title": "Snow expected",
+                        "description": "Forecast",
+                        "url": "https://example.test/story",
+                        "source": "Example Wire",
+                    },
+                ],
+            },
+        ),
+    ],
+)
+def test_provider_skips_malformed_article_rows(monkeypatch, fetcher, payload):
+    monkeypatch.setattr(
+        weather_news.requests, "get", lambda *args, **kwargs: _Response(payload)
+    )
+
+    assert fetcher("test-key", 5) == [
+        {
+            "title": "Snow expected",
+            "summary": "Forecast",
+            "url": "https://example.test/story",
+            "image": None,
+            "source": None,
+            "published_at": None,
+        }
+    ]
 
 
 def test_headlines_caps_requested_limit(monkeypatch):
