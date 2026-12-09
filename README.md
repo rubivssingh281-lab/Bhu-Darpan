@@ -261,6 +261,16 @@ easier to distinguish verified understanding from code that merely looks plausib
 - Implement the smallest fix, run the focused weather tests and Ruff, then explain
   why elapsed-time deadlines use a monotonic clock and why they start after a request.
 
+### Practice exercise — external API contracts
+
+- Trace the weather-news flow from `Backend/app/routers/weather.py` through
+  `Backend/app/services/weather_news.py` to its provider tests.
+- Ask Copilot to identify malformed upstream payloads and shared mutable state. Write
+  regression tests for the expected behavior before changing the service.
+- Validate the provider response shape, preserve usable articles when individual
+  records are malformed, and ensure callers cannot alter cached results. Run the
+  focused tests and explain how provider failures remain visible to the API caller.
+
 ### A prompt pattern to reuse
 
 > In this project, [describe the user-visible behavior]. First inspect the relevant

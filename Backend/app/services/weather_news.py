@@ -95,7 +95,7 @@ def headlines(region: str = "jk", limit: int = 8) -> dict:
                         "live weather headlines."}
 
     with _cache_lock:
-        now = time.time()
+        now = time.monotonic()
         provider = settings.news_provider
         cache_key = (provider, limit)
         if (_cache["data"] is not None
@@ -119,5 +119,5 @@ def headlines(region: str = "jk", limit: int = 8) -> dict:
 
         out = {"configured": True, "provider": provider, "region": "Jammu & Kashmir",
                "count": len(clean), "articles": clean}
-        _cache.update(at=now, key=cache_key, data=out)
+        _cache.update(at=time.monotonic(), key=cache_key, data=out)
         return deepcopy(out)
