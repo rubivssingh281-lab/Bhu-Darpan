@@ -121,6 +121,26 @@ def test_headlines_cache_key_includes_provider_and_limit(monkeypatch):
     assert calls == [5, 7]
 
 
+def test_headlines_returns_independent_cached_articles(monkeypatch):
+    article = {
+        "title": "Snow expected",
+        "url": "https://example.test/story",
+        "source": "Example Wire",
+    }
+    monkeypatch.setattr(weather_news.settings, "news_api_key", "test-key")
+    monkeypatch.setattr(weather_news.settings, "news_provider", "newsapi")
+    monkeypatch.setattr(weather_news, "_fetch_newsapi", lambda _key, _limit: [article])
+    monkeypatch.setattr(weather_news.time, "monotonic", lambda: 1000.0)
+    weather_news._cache.update(at=0.0, key=None, data=None)
+
+    first = weather_news.headlines()
+    first["articles"][0]["title"] = "Changed by caller"
+    second = weather_news.headlines()
+
+    assert second["articles"][0]["title"] == "Snow expected"
+    assert second is not first
+
+
 def test_article_url_accepts_only_http_links():
     assert weather_news._valid_article_url("https://example.com/story")
     assert not weather_news._valid_article_url("javascript:alert(1)")
