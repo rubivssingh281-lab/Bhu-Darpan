@@ -42,13 +42,22 @@ def _fetch_newsapi(key: str, limit: int) -> list[dict]:
     })
     r.raise_for_status()
     data = r.json()
+    if not isinstance(data, dict):
+        raise RuntimeError("NewsAPI returned a malformed response")
     if data.get("status") != "ok":
         raise RuntimeError(data.get("message", "NewsAPI error"))
+    articles = data.get("articles")
+    if not isinstance(articles, list):
+        raise RuntimeError("NewsAPI returned a malformed response")
+
     out = []
-    for a in data.get("articles", []):
+    for a in articles:
+        if not isinstance(a, dict):
+            continue
+        source = a.get("source")
         out.append({"title": a.get("title"), "summary": a.get("description"),
                     "url": a.get("url"), "image": a.get("urlToImage"),
-                    "source": (a.get("source") or {}).get("name"),
+                    "source": source.get("name") if isinstance(source, dict) else None,
                     "published_at": a.get("publishedAt")})
     return out
 
@@ -59,11 +68,20 @@ def _fetch_gnews(key: str, limit: int) -> list[dict]:
     })
     r.raise_for_status()
     data = r.json()
+    if not isinstance(data, dict):
+        raise RuntimeError("GNews returned a malformed response")
+    articles = data.get("articles")
+    if not isinstance(articles, list):
+        raise RuntimeError("GNews returned a malformed response")
+
     out = []
-    for a in data.get("articles", []):
+    for a in articles:
+        if not isinstance(a, dict):
+            continue
+        source = a.get("source")
         out.append({"title": a.get("title"), "summary": a.get("description"),
                     "url": a.get("url"), "image": a.get("image"),
-                    "source": (a.get("source") or {}).get("name"),
+                    "source": source.get("name") if isinstance(source, dict) else None,
                     "published_at": a.get("publishedAt")})
     return out
 
