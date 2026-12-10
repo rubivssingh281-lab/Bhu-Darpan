@@ -1,6 +1,10 @@
 """Authentication and security module tests."""
+import jwt
 import pytest
 
+from fastapi import HTTPException
+
+from app.routers import auth
 from app.routers.auth import _normalize_email, _normalize_otp, _parse_utc
 from app.security import create_access_token, decode_access_token, hash_password, verify_password
 
@@ -38,3 +42,44 @@ def test_otp_normalization_removes_copy_formatting():
 def test_utc_timestamp_parser_rejects_malformed_values():
     with pytest.raises(ValueError):
         _parse_utc("not-a-timestamp")
+
+
+def test_firebase_verification_rejects_non_object_token_claims(monkeypatch):
+    monkeypatch.setattr(auth.jwt, "decode", lambda *_args, **_kwargs: [])
+
+    with pytest.raises(HTTPException) as error:
+        auth._verify_firebase_token("header.payload.signature")
+
+    assert error.value.status_code == 401
+    assert error.value.detail == "Malformed Firebase ID token"
+
+
+@pytest.mark.parametrize("payload", [[], {"users": None}, {"users": "not-a-list"}, {"users": [None]}])
+def test_firebase_verification_rejects_malformed_lookup_response(monkeypatch, payload):
+    token = jwt.encode(
+        {
+            "aud": auth.settings.firebase_project_id,
+            "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+        },
+        "test-secret",
+        algorithm="HS256",
+    )
+    monkeypatch.setattr(auth, "_resolve_firebase_api_key", lambda: "test-key")
+    monkeypatch.setattr(auth.jwt, "decode", lambda *_args, **_kwargs: {
+        "aud": auth.settings.firebase_project_id,
+        "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+    })
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return payload
+
+    monkeypatch.setattr(auth.requests, "post", lambda *_args, **_kwargs: Response())
+
+    with pytest.raises(HTTPException) as error:
+        auth._verify_firebase_token(token)
+
+    assert error.value.status_code == 502
+    assert error.value.detail == "Firebase returned a malformed account response."
