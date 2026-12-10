@@ -271,6 +271,16 @@ easier to distinguish verified understanding from code that merely looks plausib
   records are malformed, and ensure callers cannot alter cached results. Run the
   focused tests and explain how provider failures remain visible to the API caller.
 
+### Practice exercise — identity-provider boundaries
+
+- Trace Firebase sign-in from `Backend/app/routers/auth.py` and identify which data
+  comes from the decoded token versus the verified Identity Toolkit response.
+- Ask Copilot to design tests for malformed claims, provider JSON, missing account
+  fields, and a valid response. Keep invalid credentials distinct from an invalid
+  upstream response.
+- Add shape checks at the integration boundary, run the focused authentication tests,
+  and explain why an unverified token claim alone must not establish a user identity.
+
 ### A prompt pattern to reuse
 
 > In this project, [describe the user-visible behavior]. First inspect the relevant
