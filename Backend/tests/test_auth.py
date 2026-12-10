@@ -83,3 +83,71 @@ def test_firebase_verification_rejects_malformed_lookup_response(monkeypatch, pa
 
     assert error.value.status_code == 502
     assert error.value.detail == "Firebase returned a malformed account response."
+
+
+def test_firebase_verification_rejects_lookup_response_without_email(monkeypatch):
+    token = jwt.encode(
+        {
+            "aud": auth.settings.firebase_project_id,
+            "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+        },
+        "test-secret",
+        algorithm="HS256",
+    )
+    monkeypatch.setattr(auth, "_resolve_firebase_api_key", lambda: "test-key")
+    monkeypatch.setattr(
+        auth.jwt,
+        "decode",
+        lambda *_args, **_kwargs: {
+            "aud": auth.settings.firebase_project_id,
+            "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+        },
+    )
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"users": [{"localId": "firebase-user"}]}
+
+    monkeypatch.setattr(auth.requests, "post", lambda *_args, **_kwargs: Response())
+
+    with pytest.raises(HTTPException) as error:
+        auth._verify_firebase_token(token)
+
+    assert error.value.status_code == 401
+    assert error.value.detail == "Firebase account email missing"
+
+
+def test_firebase_verification_maps_invalid_json_to_bad_gateway(monkeypatch):
+    token = jwt.encode(
+        {
+            "aud": auth.settings.firebase_project_id,
+            "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+        },
+        "test-secret",
+        algorithm="HS256",
+    )
+    monkeypatch.setattr(auth, "_resolve_firebase_api_key", lambda: "test-key")
+    monkeypatch.setattr(
+        auth.jwt,
+        "decode",
+        lambda *_args, **_kwargs: {
+            "aud": auth.settings.firebase_project_id,
+            "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+        },
+    )
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            raise ValueError("invalid JSON")
+
+    monkeypatch.setattr(auth.requests, "post", lambda *_args, **_kwargs: Response())
+
+    with pytest.raises(HTTPException) as error:
+        auth._verify_firebase_token(token)
+
+    assert error.value.status_code == 502
+    assert error.value.detail == "Firebase returned a malformed account response."
