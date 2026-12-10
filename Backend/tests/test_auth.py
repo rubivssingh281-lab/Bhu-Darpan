@@ -151,3 +151,23 @@ def test_firebase_verification_maps_invalid_json_to_bad_gateway(monkeypatch):
 
     assert error.value.status_code == 502
     assert error.value.detail == "Firebase returned a malformed account response."
+
+
+def test_firebase_verification_returns_first_valid_account(monkeypatch):
+    claims = {
+        "aud": auth.settings.firebase_project_id,
+        "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+    }
+    account = {"email": "researcher@example.test", "emailVerified": True}
+    monkeypatch.setattr(auth, "_resolve_firebase_api_key", lambda: "test-key")
+    monkeypatch.setattr(auth.jwt, "decode", lambda *_args, **_kwargs: claims)
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"users": [account]}
+
+    monkeypatch.setattr(auth.requests, "post", lambda *_args, **_kwargs: Response())
+
+    assert auth._verify_firebase_token("header.payload.signature") == account
