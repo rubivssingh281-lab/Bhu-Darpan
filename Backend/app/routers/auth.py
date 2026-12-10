@@ -234,6 +234,9 @@ def _verify_firebase_token(id_token: str) -> dict:
     except jwt.PyJWTError as exc:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Malformed Firebase ID token") from exc
 
+    if not isinstance(unverified, dict):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Malformed Firebase ID token")
+
     expected_project = settings.firebase_project_id
     if expected_project:
         aud = unverified.get("aud")
@@ -263,8 +266,21 @@ def _verify_firebase_token(id_token: str) -> dict:
     if resp.status_code != 200:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired Google Sign-In session")
 
-    users = resp.json().get("users") or []
-    if not users or not users[0].get("email"):
+    try:
+        payload = resp.json()
+    except (ValueError, requests.RequestException) as exc:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Firebase returned a malformed account response.",
+        ) from exc
+
+    users = payload.get("users") if isinstance(payload, dict) else None
+    if not isinstance(users, list) or (users and not isinstance(users[0], dict)):
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Firebase returned a malformed account response.",
+        )
+    if not users or not isinstance(users[0].get("email"), str) or not users[0]["email"].strip():
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Firebase account email missing")
 
     account = users[0]
