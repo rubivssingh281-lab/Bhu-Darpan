@@ -276,10 +276,11 @@ easier to distinguish verified understanding from code that merely looks plausib
 - Trace Firebase sign-in from `Backend/app/routers/auth.py` and identify which data
   comes from the decoded token versus the verified Identity Toolkit response.
 - Ask Copilot to design tests for malformed claims, provider JSON, missing account
-  fields, and a valid response. Keep invalid credentials distinct from an invalid
-  upstream response.
+  fields, provider throttling/outages, and a valid response. Keep invalid credentials
+  distinct from an unavailable or malformed upstream response.
 - Add shape checks at the integration boundary, run the focused authentication tests,
-  and explain why an unverified token claim alone must not establish a user identity.
+  and explain why an unverified token claim alone must not establish a user identity
+  and why provider failures should not be reported as invalid credentials.
 
 ### A prompt pattern to reuse
 
