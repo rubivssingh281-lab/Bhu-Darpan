@@ -171,3 +171,27 @@ def test_firebase_verification_returns_first_valid_account(monkeypatch):
     monkeypatch.setattr(auth.requests, "post", lambda *_args, **_kwargs: Response())
 
     assert auth._verify_firebase_token("header.payload.signature") == account
+
+
+@pytest.mark.parametrize(
+    ("status_code", "expected_status"),
+    [(400, 401), (401, 401), (429, 503), (500, 503), (503, 503)],
+)
+def test_firebase_verification_maps_provider_status(monkeypatch, status_code, expected_status):
+    claims = {
+        "aud": auth.settings.firebase_project_id,
+        "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+    }
+    monkeypatch.setattr(auth, "_resolve_firebase_api_key", lambda: "test-key")
+    monkeypatch.setattr(auth.jwt, "decode", lambda *_args, **_kwargs: claims)
+
+    class Response:
+        def __init__(self):
+            self.status_code = status_code
+
+    monkeypatch.setattr(auth.requests, "post", lambda *_args, **_kwargs: Response())
+
+    with pytest.raises(HTTPException) as error:
+        auth._verify_firebase_token("header.payload.signature")
+
+    assert error.value.status_code == expected_status
