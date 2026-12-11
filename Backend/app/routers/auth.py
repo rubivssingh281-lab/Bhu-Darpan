@@ -263,8 +263,13 @@ def _verify_firebase_token(id_token: str) -> dict:
             "Unable to verify Google token with Firebase at this time.",
         ) from exc
 
-    if resp.status_code != 200:
+    if resp.status_code in (400, 401):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired Google Sign-In session")
+    if resp.status_code != 200:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Unable to verify Google token with Firebase at this time.",
+        )
 
     try:
         payload = resp.json()
