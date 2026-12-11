@@ -289,6 +289,17 @@ def _verify_firebase_token(id_token: str) -> dict:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Firebase account email missing")
 
     account = users[0]
+    if any(
+        field in account and not isinstance(account[field], bool)
+        for field in ("emailVerified", "disabled")
+    ) or any(
+        field in account and not isinstance(account[field], str)
+        for field in ("displayName", "photoUrl")
+    ):
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Firebase returned a malformed account response.",
+        )
     if account.get("disabled"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Firebase account is disabled")
     return account
