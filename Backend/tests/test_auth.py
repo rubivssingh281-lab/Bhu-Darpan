@@ -195,3 +195,36 @@ def test_firebase_verification_maps_provider_status(monkeypatch, status_code, ex
         auth._verify_firebase_token("header.payload.signature")
 
     assert error.value.status_code == expected_status
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("emailVerified", "false"),
+        ("disabled", "false"),
+        ("displayName", []),
+        ("photoUrl", []),
+    ],
+)
+def test_firebase_verification_rejects_malformed_account_fields(monkeypatch, field, value):
+    claims = {
+        "aud": auth.settings.firebase_project_id,
+        "iss": f"https://securetoken.google.com/{auth.settings.firebase_project_id}",
+    }
+    account = {"email": "researcher@example.test", field: value}
+    monkeypatch.setattr(auth, "_resolve_firebase_api_key", lambda: "test-key")
+    monkeypatch.setattr(auth.jwt, "decode", lambda *_args, **_kwargs: claims)
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"users": [account]}
+
+    monkeypatch.setattr(auth.requests, "post", lambda *_args, **_kwargs: Response())
+
+    with pytest.raises(HTTPException) as error:
+        auth._verify_firebase_token("header.payload.signature")
+
+    assert error.value.status_code == 502
+    assert error.value.detail == "Firebase returned a malformed account response."
