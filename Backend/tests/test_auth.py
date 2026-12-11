@@ -2,7 +2,7 @@
 import jwt
 import pytest
 
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 
 from app.routers import auth
 from app.routers.auth import _normalize_email, _normalize_otp, _parse_utc
@@ -228,3 +228,23 @@ def test_firebase_verification_rejects_malformed_account_fields(monkeypatch, fie
 
     assert error.value.status_code == 502
     assert error.value.detail == "Firebase returned a malformed account response."
+
+
+def test_firebase_endpoint_preserves_provider_unavailable_status(client, monkeypatch):
+    def unavailable(_id_token):
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Unable to verify Google token with Firebase at this time.",
+        )
+
+    monkeypatch.setattr(auth, "_verify_firebase_token", unavailable)
+
+    response = client.post(
+        "/api/auth/firebase",
+        json={"id_token": "header.payload.signature", "email": "researcher@example.com"},
+    )
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "Unable to verify Google token with Firebase at this time."
+    }
