@@ -114,7 +114,19 @@ def _start_otp(email: str, purpose: str, name: str = "", password_hash: str = ""
         "last_sent_at": now.isoformat(),
     })
 
-    sent = email_service.send_otp_email(email, code, purpose)
+    try:
+        sent = email_service.send_otp_email(email, code, purpose)
+    except RuntimeError as exc:
+        if existing:
+            existing["send_count"] = send_count + 1
+            existing["last_sent_at"] = now.isoformat()
+            db.otps.insert_one(existing)
+        else:
+            db.otps.delete_one({"email": email})
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Unable to deliver verification email at this time.",
+        ) from exc
     # Expose the code in the response only when there's no real delivery (SMTP not
     # configured) or when the explicit OTP_DEV_MODE test switch is on. In normal
     # production (SMTP set, dev mode off) the code is never returned.

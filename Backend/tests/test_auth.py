@@ -1,4 +1,6 @@
 """Authentication and security module tests."""
+from datetime import datetime, timedelta, timezone
+
 import jwt
 import pytest
 
@@ -6,7 +8,21 @@ from fastapi import HTTPException, status
 
 from app.routers import auth
 from app.routers.auth import _normalize_email, _normalize_otp, _parse_utc
+from app.database import _SqliteStore
 from app.security import create_access_token, decode_access_token, hash_password, verify_password
+
+
+@pytest.fixture
+def otp_collection(tmp_path, monkeypatch):
+    store = _SqliteStore(tmp_path / "otps.sqlite")
+    collection = store.collection("otps")
+    monkeypatch.setattr(
+        auth.db,
+        "collection",
+        lambda name: collection if name == "otps" else None,
+    )
+    yield collection
+    store.conn.close()
 
 
 def test_password_hashing():
@@ -248,3 +264,84 @@ def test_firebase_endpoint_preserves_provider_unavailable_status(client, monkeyp
     assert response.json() == {
         "detail": "Unable to verify Google token with Firebase at this time."
     }
+
+
+def test_failed_initial_otp_delivery_removes_undelivered_code(
+    otp_collection, monkeypatch
+):
+    monkeypatch.setattr(auth.settings, "otp_resend_cooldown_seconds", 0)
+    monkeypatch.setattr(
+        auth.email_service,
+        "send_otp_email",
+        lambda *_args: (_ for _ in ()).throw(RuntimeError("smtp unavailable")),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        auth._start_otp("new-user@example.com", "register")
+
+    assert error.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert otp_collection.find_one({"email": "new-user@example.com"}) is None
+
+
+def test_failed_otp_resend_preserves_previous_code_and_throttle_state(
+    otp_collection, monkeypatch
+):
+    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+    previous_sent = now - timedelta(minutes=2)
+    previous = {
+        "email": "existing-user@example.com",
+        "code_hash": hash_password("123456"),
+        "purpose": "login",
+        "expires_at": (now + timedelta(minutes=5)).isoformat(),
+        "attempts": 1,
+        "send_count": 1,
+        "last_sent_at": previous_sent.isoformat(),
+    }
+    otp_collection.insert_one(previous)
+    monkeypatch.setattr(auth, "_now", lambda: now)
+    monkeypatch.setattr(auth.settings, "otp_resend_cooldown_seconds", 30)
+    monkeypatch.setattr(
+        auth.email_service,
+        "send_otp_email",
+        lambda *_args: (_ for _ in ()).throw(RuntimeError("smtp unavailable")),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        auth._start_otp("existing-user@example.com", "login")
+
+    restored = otp_collection.find_one({"email": "existing-user@example.com"})
+    assert error.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert restored["code_hash"] == previous["code_hash"]
+    assert restored["expires_at"] == previous["expires_at"]
+    assert restored["send_count"] == 2
+    assert restored["last_sent_at"] == now.isoformat()
+    assert verify_password("123456", restored["code_hash"])
+
+
+def test_failed_otp_resend_still_enforces_cooldown(otp_collection, monkeypatch):
+    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+    otp_collection.insert_one({
+        "email": "existing-user@example.com",
+        "code_hash": hash_password("123456"),
+        "purpose": "login",
+        "expires_at": (now + timedelta(minutes=5)).isoformat(),
+        "attempts": 0,
+        "send_count": 1,
+        "last_sent_at": (now - timedelta(minutes=2)).isoformat(),
+    })
+    monkeypatch.setattr(auth, "_now", lambda: now)
+    monkeypatch.setattr(auth.settings, "otp_resend_cooldown_seconds", 30)
+    monkeypatch.setattr(
+        auth.email_service,
+        "send_otp_email",
+        lambda *_args: (_ for _ in ()).throw(RuntimeError("smtp unavailable")),
+    )
+
+    with pytest.raises(HTTPException) as delivery_error:
+        auth._start_otp("existing-user@example.com", "login")
+    with pytest.raises(HTTPException) as cooldown_error:
+        auth._start_otp("existing-user@example.com", "login")
+
+    assert delivery_error.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert cooldown_error.value.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+    assert cooldown_error.value.detail == "Please wait 30s before requesting another code."
