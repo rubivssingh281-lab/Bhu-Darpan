@@ -316,3 +316,32 @@ def test_failed_otp_resend_preserves_previous_code_and_throttle_state(
     assert restored["send_count"] == 2
     assert restored["last_sent_at"] == now.isoformat()
     assert verify_password("123456", restored["code_hash"])
+
+
+def test_failed_otp_resend_still_enforces_cooldown(otp_collection, monkeypatch):
+    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+    otp_collection.insert_one({
+        "email": "existing-user@example.com",
+        "code_hash": hash_password("123456"),
+        "purpose": "login",
+        "expires_at": (now + timedelta(minutes=5)).isoformat(),
+        "attempts": 0,
+        "send_count": 1,
+        "last_sent_at": (now - timedelta(minutes=2)).isoformat(),
+    })
+    monkeypatch.setattr(auth, "_now", lambda: now)
+    monkeypatch.setattr(auth.settings, "otp_resend_cooldown_seconds", 30)
+    monkeypatch.setattr(
+        auth.email_service,
+        "send_otp_email",
+        lambda *_args: (_ for _ in ()).throw(RuntimeError("smtp unavailable")),
+    )
+
+    with pytest.raises(HTTPException) as delivery_error:
+        auth._start_otp("existing-user@example.com", "login")
+    with pytest.raises(HTTPException) as cooldown_error:
+        auth._start_otp("existing-user@example.com", "login")
+
+    assert delivery_error.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert cooldown_error.value.status_code == status.HTTP_429_TOO_MANY_REQUESTS
+    assert cooldown_error.value.detail == "Please wait 30s before requesting another code."
