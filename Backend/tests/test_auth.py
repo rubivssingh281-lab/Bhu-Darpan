@@ -1,4 +1,6 @@
 """Authentication and security module tests."""
+from datetime import datetime, timedelta, timezone
+
 import jwt
 import pytest
 
@@ -279,3 +281,38 @@ def test_failed_initial_otp_delivery_removes_undelivered_code(
 
     assert error.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
     assert otp_collection.find_one({"email": "new-user@example.com"}) is None
+
+
+def test_failed_otp_resend_preserves_previous_code_and_throttle_state(
+    otp_collection, monkeypatch
+):
+    now = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+    previous_sent = now - timedelta(minutes=2)
+    previous = {
+        "email": "existing-user@example.com",
+        "code_hash": hash_password("123456"),
+        "purpose": "login",
+        "expires_at": (now + timedelta(minutes=5)).isoformat(),
+        "attempts": 1,
+        "send_count": 1,
+        "last_sent_at": previous_sent.isoformat(),
+    }
+    otp_collection.insert_one(previous)
+    monkeypatch.setattr(auth, "_now", lambda: now)
+    monkeypatch.setattr(auth.settings, "otp_resend_cooldown_seconds", 30)
+    monkeypatch.setattr(
+        auth.email_service,
+        "send_otp_email",
+        lambda *_args: (_ for _ in ()).throw(RuntimeError("smtp unavailable")),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        auth._start_otp("existing-user@example.com", "login")
+
+    restored = otp_collection.find_one({"email": "existing-user@example.com"})
+    assert error.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert restored["code_hash"] == previous["code_hash"]
+    assert restored["expires_at"] == previous["expires_at"]
+    assert restored["send_count"] == 2
+    assert restored["last_sent_at"] == now.isoformat()
+    assert verify_password("123456", restored["code_hash"])
