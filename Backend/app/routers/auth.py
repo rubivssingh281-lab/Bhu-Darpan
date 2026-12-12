@@ -117,7 +117,12 @@ def _start_otp(email: str, purpose: str, name: str = "", password_hash: str = ""
     try:
         sent = email_service.send_otp_email(email, code, purpose)
     except RuntimeError as exc:
-        db.otps.delete_one({"email": email})
+        if existing:
+            existing["send_count"] = send_count + 1
+            existing["last_sent_at"] = now.isoformat()
+            db.otps.insert_one(existing)
+        else:
+            db.otps.delete_one({"email": email})
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "Unable to deliver verification email at this time.",
