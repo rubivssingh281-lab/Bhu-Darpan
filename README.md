@@ -282,6 +282,16 @@ easier to distinguish verified understanding from code that merely looks plausib
   and explain why an unverified token claim alone must not establish a user identity
   and why provider failures should not be reported as invalid credentials.
 
+### Practice exercise — OTP delivery failures
+
+- Trace the OTP request from `_start_otp` through the email service and storage layer.
+  Write down what should happen when the first email fails versus when a resend fails.
+- Ask Copilot for tests that prove an undelivered first code cannot be used, a
+  previously delivered code remains usable after a failed resend, and resend
+  throttling still applies.
+- Implement against those tests, then explain how the API signals the delivery error
+  without exposing SMTP details or accidentally invalidating a working code.
+
 ### A prompt pattern to reuse
 
 > In this project, [describe the user-visible behavior]. First inspect the relevant
