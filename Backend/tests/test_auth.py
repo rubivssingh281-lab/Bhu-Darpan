@@ -6,7 +6,21 @@ from fastapi import HTTPException, status
 
 from app.routers import auth
 from app.routers.auth import _normalize_email, _normalize_otp, _parse_utc
+from app.database import _SqliteStore
 from app.security import create_access_token, decode_access_token, hash_password, verify_password
+
+
+@pytest.fixture
+def otp_collection(tmp_path, monkeypatch):
+    store = _SqliteStore(tmp_path / "otps.sqlite")
+    collection = store.collection("otps")
+    monkeypatch.setattr(
+        auth.db,
+        "collection",
+        lambda name: collection if name == "otps" else None,
+    )
+    yield collection
+    store.conn.close()
 
 
 def test_password_hashing():
@@ -248,3 +262,20 @@ def test_firebase_endpoint_preserves_provider_unavailable_status(client, monkeyp
     assert response.json() == {
         "detail": "Unable to verify Google token with Firebase at this time."
     }
+
+
+def test_failed_initial_otp_delivery_removes_undelivered_code(
+    otp_collection, monkeypatch
+):
+    monkeypatch.setattr(auth.settings, "otp_resend_cooldown_seconds", 0)
+    monkeypatch.setattr(
+        auth.email_service,
+        "send_otp_email",
+        lambda *_args: (_ for _ in ()).throw(RuntimeError("smtp unavailable")),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        auth._start_otp("new-user@example.com", "register")
+
+    assert error.value.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert otp_collection.find_one({"email": "new-user@example.com"}) is None
