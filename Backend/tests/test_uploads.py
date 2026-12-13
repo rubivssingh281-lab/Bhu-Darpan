@@ -22,7 +22,8 @@ class _Upload:
         return result
 
 
-def test_read_image_upload_reads_chunks_and_accepts_exact_limit():
+def test_read_image_upload_reads_chunks_and_accepts_exact_limit(monkeypatch):
+    monkeypatch.setattr("app.uploads._READ_CHUNK_BYTES", 4)
     upload = _Upload(b"12345678")
 
     result = asyncio.run(read_image_upload(upload, max_bytes=8))
