@@ -4,6 +4,7 @@ import asyncio
 import pytest
 from fastapi import HTTPException, status
 
+from app.deps import get_current_user
 from app.uploads import read_image_upload
 
 
@@ -57,3 +58,36 @@ def test_read_image_upload_accepts_supported_image_types():
     for content_type in ("image/jpeg", "image/png", "image/webp", "image/tiff", "image/bmp"):
         upload = _Upload(b"image-data", content_type=content_type)
         assert asyncio.run(read_image_upload(upload, max_bytes=10)) == b"image-data"
+
+
+@pytest.mark.parametrize(
+    ("path", "files"),
+    [
+        ("/api/analysis", {"file": ("scene.png", b"123456789", "image/png")}),
+        (
+            "/api/change",
+            {
+                "before": ("before.png", b"123456789", "image/png"),
+                "after": ("after.png", b"small", "image/png"),
+            },
+        ),
+        (
+            "/api/disaster/detect",
+            {"file": ("scene.png", b"123456789", "image/png")},
+        ),
+    ],
+)
+def test_image_endpoints_reject_oversized_uploads(client, monkeypatch, path, files):
+    from app import uploads
+
+    monkeypatch.setattr(uploads, "MAX_IMAGE_UPLOAD_BYTES", 8)
+    monkeypatch.setitem(
+        client.app.dependency_overrides,
+        get_current_user,
+        lambda: {"id": "test-user"},
+    )
+
+    response = client.post(path, files=files)
+
+    assert response.status_code == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    assert response.json()["detail"] == "Image exceeds the 25 MiB upload limit."
