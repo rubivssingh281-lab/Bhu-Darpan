@@ -91,3 +91,43 @@ def test_image_endpoints_reject_oversized_uploads(client, monkeypatch, path, fil
 
     assert response.status_code == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
     assert response.json()["detail"].startswith("Image exceeds the ")
+
+
+def test_disaster_endpoint_bounds_optional_baseline_image(client, monkeypatch):
+    from app import uploads
+
+    monkeypatch.setattr(uploads, "MAX_IMAGE_UPLOAD_BYTES", 8)
+    monkeypatch.setitem(
+        client.app.dependency_overrides,
+        get_current_user,
+        lambda: {"id": "test-user"},
+    )
+
+    response = client.post(
+        "/api/disaster/detect",
+        files={
+            "file": ("scene.png", b"small", "image/png"),
+            "before": ("baseline.png", b"123456789", "image/png"),
+        },
+    )
+
+    assert response.status_code == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+
+
+def test_disaster_endpoint_rejects_unsupported_baseline_image(client, monkeypatch):
+    monkeypatch.setitem(
+        client.app.dependency_overrides,
+        get_current_user,
+        lambda: {"id": "test-user"},
+    )
+
+    response = client.post(
+        "/api/disaster/detect",
+        files={
+            "file": ("scene.png", b"small", "image/png"),
+            "before": ("baseline.txt", b"not an image", "text/plain"),
+        },
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.json()["detail"] == "Unsupported image type: text/plain"

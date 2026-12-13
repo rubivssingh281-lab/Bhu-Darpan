@@ -12,10 +12,9 @@ from ..config import settings
 from ..database import db
 from ..deps import get_current_user
 from ..services import basemap
+from ..uploads import read_image_upload
 
 router = APIRouter(prefix="/api/disaster", tags=["disaster"])
-
-_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/tiff", "image/bmp"}
 
 
 @router.post("/detect")
@@ -29,17 +28,16 @@ async def detect(
     extent_km: float = Form(3.0),
     user: dict = Depends(get_current_user),
 ):
-    if file.content_type not in _IMAGE_TYPES:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST,
-                            f"Unsupported image type: {file.content_type}")
-    data = await file.read()
+    data = await read_image_upload(file)
     if not data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Empty file")
     location = {"lat": lat, "lon": lon} if (lat is not None and lon is not None) else None
 
     baseline_url = None
     baseline_source = None
-    before_data = await before.read() if before is not None else None
+    before_data = await read_image_upload(before) if before is not None else None
+    if before is not None and not before_data:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Before image is empty")
     # Auto-fetch the pre-event baseline from the Esri satellite basemap at the given
     # coordinates when the user asked for it and didn't upload a "before" image.
     if before_data is None and use_basemap:
