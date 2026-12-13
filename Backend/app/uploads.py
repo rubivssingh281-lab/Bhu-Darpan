@@ -11,9 +11,12 @@ _IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/tiff", "image/bm
 async def read_image_upload(
     file: UploadFile,
     *,
-    max_bytes: int = MAX_IMAGE_UPLOAD_BYTES,
+    max_bytes: int | None = None,
 ) -> bytes:
     """Validate the declared image type and read no more than the configured limit."""
+    if max_bytes is None:
+        max_bytes = MAX_IMAGE_UPLOAD_BYTES
+
     if file.content_type not in _IMAGE_TYPES:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,

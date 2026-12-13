@@ -12,10 +12,9 @@ from ..config import settings
 from ..database import db
 from ..deps import get_current_user
 from ..schemas import AnalysisOut
+from ..uploads import read_image_upload
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
-
-_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/tiff", "image/bmp"}
 
 
 @router.post("", response_model=AnalysisOut)
@@ -27,10 +26,7 @@ async def create_analysis(
     clusters: Optional[int] = Form(None),
     user: dict = Depends(get_current_user),
 ):
-    if file.content_type not in _IMAGE_TYPES:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST,
-                            f"Unsupported image type: {file.content_type}")
-    data = await file.read()
+    data = await read_image_upload(file)
     if not data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Empty file")
 

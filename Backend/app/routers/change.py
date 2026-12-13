@@ -11,10 +11,9 @@ from fastapi.concurrency import run_in_threadpool
 from ..database import db
 from ..deps import get_current_user
 from ..schemas import ChangeOut
+from ..uploads import read_image_upload
 
 router = APIRouter(prefix="/api/change", tags=["change-detection"])
-
-_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/tiff", "image/bmp"}
 
 
 @router.post("", response_model=ChangeOut)
@@ -24,12 +23,8 @@ async def create_change(
     name: Optional[str] = Form(None),
     user: dict = Depends(get_current_user),
 ):
-    for f in (before, after):
-        if f.content_type not in _IMAGE_TYPES:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST,
-                                f"Unsupported image type: {f.content_type}")
-    before_data = await before.read()
-    after_data = await after.read()
+    before_data = await read_image_upload(before)
+    after_data = await read_image_upload(after)
     if not before_data or not after_data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Both images are required")
 

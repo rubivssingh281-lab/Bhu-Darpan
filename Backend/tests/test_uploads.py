@@ -90,4 +90,4 @@ def test_image_endpoints_reject_oversized_uploads(client, monkeypatch, path, fil
     response = client.post(path, files=files)
 
     assert response.status_code == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
-    assert response.json()["detail"] == "Image exceeds the 25 MiB upload limit."
+    assert response.json()["detail"].startswith("Image exceeds the ")
