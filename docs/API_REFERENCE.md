@@ -25,8 +25,13 @@ The Bhū-Darpan backend exposes a modular REST API built with FastAPI.
 - **`POST /api/analysis`**
   - Upload satellite image for EuroSAT classification & k-means clustering.
   - Form data: `file=@tile.tif`, `clusters=6`
+  - Each uploaded image is limited to 25 MiB; oversized files return `413`.
 - **`POST /api/change`**
   - Pairwise temporal difference analysis between two satellite scenes.
+  - The 25 MiB limit applies separately to each image.
+- **`POST /api/disaster/detect`**
+  - Run disaster detection on a scene and optional uploaded baseline.
+  - The 25 MiB limit applies separately to the scene and baseline images.
 
 ### 4. Climate Digital Twin
 - **`GET /api/climate/overview`**

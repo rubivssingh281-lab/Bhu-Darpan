@@ -292,6 +292,15 @@ easier to distinguish verified understanding from code that merely looks plausib
 - Implement against those tests, then explain how the API signals the delivery error
   without exposing SMTP details or accidentally invalidating a working code.
 
+### Practice exercise — bounded multipart uploads
+
+- Trace image uploads through the analysis, change-detection, and disaster routes.
+  Identify where request data is read and which validation is shared.
+- Ask Copilot to add tests for exact-limit files, oversized files, unsupported media
+  types, and the optional disaster baseline before changing the handlers.
+- Introduce one bounded reader and reuse it across routes. Verify that oversized
+  uploads return `413` before model inference and explain why chunked reads cap memory.
+
 ### A prompt pattern to reuse
 
 > In this project, [describe the user-visible behavior]. First inspect the relevant
