@@ -533,6 +533,31 @@
   </footer>
 
   <script src="js/landing.js"></script>
+  <script>
+    (() => {
+      /**
+       * @param {HTMLInputElement} input
+       * @param {number} fallback
+       * @returns {number}
+       */
+      function validateRangeInput(input, fallback) {
+        const parsed = Number(input.value);
+        if (!Number.isFinite(parsed)) return fallback;
+        return Math.min(Number(input.max), Math.max(Number(input.min), parsed));
+      }
+
+      window.BhuDarpanSimulator = Object.freeze({ validateRangeInput });
+
+      document.querySelectorAll('input[type="range"][id$="S"]').forEach((input) => {
+        input.addEventListener('input', () => {
+          const fallback = Number(input.defaultValue);
+          const value = validateRangeInput(input, fallback);
+          input.value = String(value);
+          input.setAttribute('aria-valuenow', String(value));
+        });
+      });
+    })();
+  </script>
 </body>
 
 </html>
