@@ -47,7 +47,7 @@ def _validate_inputs(
         raise ValueError("start date must be on or before end date")
 
 
-def _load_manifest() -> dict:
+def _load_manifest() -> dict[str, object]:
     if MANIFEST.exists():
         try:
             return json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -56,11 +56,11 @@ def _load_manifest() -> dict:
     return {"datasets": []}
 
 
-def _save_manifest(m: dict) -> None:
+def _save_manifest(m: dict[str, object]) -> None:
     MANIFEST.write_text(json.dumps(m, indent=2, default=str), encoding="utf-8")
 
 
-def run(source: str, var: str, region: str, start: str, end: str) -> dict:
+def run(source: str, var: str, region: str, start: str, end: str) -> dict[str, object]:
     _validate_inputs(source, var, region, start, end)
 
     mod = importlib.import_module(SOURCES[source])
@@ -104,7 +104,7 @@ def run(source: str, var: str, region: str, start: str, end: str) -> dict:
     return entry
 
 
-def run_climatology(source: str, var: str, region: str) -> dict:
+def run_climatology(source: str, var: str, region: str) -> dict[str, object]:
     """Ingest a per-cell climatology (12 months + annual) and store it."""
     _validate_inputs(source, var, region)
     mod = importlib.import_module(SOURCES[source])
@@ -135,7 +135,7 @@ def run_climatology(source: str, var: str, region: str) -> dict:
     return entry
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description="Bhū-Darpan national-data ingestion")
     ap.add_argument("--source", default="power", choices=list(SOURCES))
     ap.add_argument("--var", default="rain", choices=list(VARIABLES))
