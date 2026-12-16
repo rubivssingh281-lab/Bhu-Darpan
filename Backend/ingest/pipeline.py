@@ -21,6 +21,32 @@ SOURCES = {"power": "ingest.sources.power", "imd": "ingest.sources.imd",
            "mosdac": "ingest.sources.mosdac", "openmeteo": "ingest.sources.openmeteo"}
 
 
+def _validate_inputs(
+    source: str,
+    var: str,
+    region: str,
+    start: str | None = None,
+    end: str | None = None,
+) -> None:
+    if not isinstance(source, str) or source not in SOURCES:
+        raise ValueError(f"unknown source {source!r} (choices: {list(SOURCES)})")
+    if not isinstance(var, str) or var not in VARIABLES:
+        raise ValueError(f"unknown var {var!r} (choices: {list(VARIABLES)})")
+    if not isinstance(region, str) or region not in REGIONS:
+        raise ValueError(f"unknown region {region!r} (choices: {list(REGIONS)})")
+
+    for name, value in (("start", start), ("end", end)):
+        if value is not None:
+            if not isinstance(value, str):
+                raise TypeError(f"{name} must be a YYYYMMDD string")
+            try:
+                datetime.strptime(value, "%Y%m%d")
+            except ValueError as exc:
+                raise ValueError(f"{name} must be a valid YYYYMMDD date") from exc
+    if start is not None and end is not None and start > end:
+        raise ValueError("start date must be on or before end date")
+
+
 def _load_manifest() -> dict:
     if MANIFEST.exists():
         try:
@@ -35,12 +61,7 @@ def _save_manifest(m: dict) -> None:
 
 
 def run(source: str, var: str, region: str, start: str, end: str) -> dict:
-    if source not in SOURCES:
-        raise ValueError(f"unknown source {source!r} (choices: {list(SOURCES)})")
-    if var not in VARIABLES:
-        raise ValueError(f"unknown var {var!r} (choices: {list(VARIABLES)})")
-    if region not in REGIONS:
-        raise ValueError(f"unknown region {region!r} (choices: {list(REGIONS)})")
+    _validate_inputs(source, var, region, start, end)
 
     mod = importlib.import_module(SOURCES[source])
     print(f"[1/4] Downloading {var} from {source} · {region} · {start}-{end} …")
@@ -85,6 +106,7 @@ def run(source: str, var: str, region: str, start: str, end: str) -> dict:
 
 def run_climatology(source: str, var: str, region: str) -> dict:
     """Ingest a per-cell climatology (12 months + annual) and store it."""
+    _validate_inputs(source, var, region)
     mod = importlib.import_module(SOURCES[source])
     if not hasattr(mod, "fetch_climatology"):
         raise NotImplementedError(f"source {source!r} has no climatology fetch")
