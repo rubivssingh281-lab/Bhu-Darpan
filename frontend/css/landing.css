@@ -1257,6 +1257,16 @@
       cursor: not-allowed;
     }
 
+    input[type=range]:not(:disabled):hover::-webkit-slider-thumb,
+    input[type=range]:not(:disabled):focus-visible::-webkit-slider-thumb {
+      border-width: 2px;
+    }
+
+    input[type=range]:not(:disabled):hover::-moz-range-thumb,
+    input[type=range]:not(:disabled):focus-visible::-moz-range-thumb {
+      border-width: 2px;
+    }
+
     .imp {
       background: var(--panel-2);
       border: 1px solid var(--line);
