@@ -1247,6 +1247,16 @@
       box-shadow: 0 0 0 4px rgba(14, 156, 138, .18);
     }
 
+    input[type=range]:disabled::-webkit-slider-thumb {
+      border-color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    input[type=range]:disabled::-moz-range-thumb {
+      border-color: var(--muted);
+      cursor: not-allowed;
+    }
+
     .imp {
       background: var(--panel-2);
       border: 1px solid var(--line);
