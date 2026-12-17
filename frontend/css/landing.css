@@ -1239,6 +1239,14 @@
       cursor: pointer;
     }
 
+    input[type=range]:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 4px rgba(14, 156, 138, .18);
+    }
+
+    input[type=range]:focus-visible::-moz-range-thumb {
+      box-shadow: 0 0 0 4px rgba(14, 156, 138, .18);
+    }
+
     .imp {
       background: var(--panel-2);
       border: 1px solid var(--line);
