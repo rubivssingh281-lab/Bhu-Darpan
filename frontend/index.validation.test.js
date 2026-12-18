@@ -29,4 +29,6 @@ test('range validator clamps values and rejects non-numbers', () => {
   const validate = loadValidator();
   assert.equal(validate({ value: '60', min: '-50', max: '50' }, 0), 50);
   assert.equal(validate({ value: 'not-a-number', min: '-2', max: '5' }, 0), 0);
+  assert.equal(validate({ value: '4', min: 'invalid', max: '5' }, 7), 7);
+  assert.equal(validate({ value: '4', min: '5', max: '1' }, 7), 7);
 });
