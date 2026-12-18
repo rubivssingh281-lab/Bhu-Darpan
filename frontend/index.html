@@ -541,9 +541,12 @@
        * @returns {number}
        */
       function validateRangeInput(input, fallback) {
+        const min = Number(input.min);
+        const max = Number(input.max);
+        if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return fallback;
         const parsed = Number(input.value);
         if (!Number.isFinite(parsed)) return fallback;
-        return Math.min(Number(input.max), Math.max(Number(input.min), parsed));
+        return Math.min(max, Math.max(min, parsed));
       }
 
       window.BhuDarpanSimulator = Object.freeze({ validateRangeInput });
