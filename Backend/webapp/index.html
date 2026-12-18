@@ -541,9 +541,17 @@
        * @returns {number}
        */
       function validateRangeInput(input, fallback) {
-        const parsed = Number(input.value);
-        if (!Number.isFinite(parsed)) return fallback;
-        return Math.min(Number(input.max), Math.max(Number(input.min), parsed));
+        const safeFallback = Number.isFinite(fallback) ? fallback : 0;
+        if (!input || typeof input.value !== 'string') return safeFallback;
+
+        const min = Number(input.min);
+        const max = Number(input.max);
+        if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return safeFallback;
+        const boundedFallback = Math.min(max, Math.max(min, safeFallback));
+        const rawValue = input.value.trim();
+        const parsed = rawValue === '' ? NaN : Number(rawValue);
+        if (!Number.isFinite(parsed)) return boundedFallback;
+        return Math.min(max, Math.max(min, parsed));
       }
 
       window.BhuDarpanSimulator = Object.freeze({ validateRangeInput });
