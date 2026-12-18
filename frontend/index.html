@@ -548,7 +548,8 @@
         const max = Number(input.max);
         if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return safeFallback;
         const boundedFallback = Math.min(max, Math.max(min, safeFallback));
-        const parsed = Number(input.value);
+        const rawValue = input.value.trim();
+        const parsed = rawValue === '' ? NaN : Number(rawValue);
         if (!Number.isFinite(parsed)) return boundedFallback;
         return Math.min(max, Math.max(min, parsed));
       }
