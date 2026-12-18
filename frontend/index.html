@@ -541,11 +541,15 @@
        * @returns {number}
        */
       function validateRangeInput(input, fallback) {
+        const safeFallback = Number.isFinite(fallback) ? fallback : 0;
+        if (!input || typeof input.value !== 'string') return safeFallback;
+
         const min = Number(input.min);
         const max = Number(input.max);
-        if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return fallback;
+        if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return safeFallback;
+        const boundedFallback = Math.min(max, Math.max(min, safeFallback));
         const parsed = Number(input.value);
-        if (!Number.isFinite(parsed)) return fallback;
+        if (!Number.isFinite(parsed)) return boundedFallback;
         return Math.min(max, Math.max(min, parsed));
       }
 
