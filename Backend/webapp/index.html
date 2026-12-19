@@ -336,6 +336,19 @@
             <button class="toggle" data-r="35" data-t="-0.5">Wet year</button>
             <button class="toggle" data-r="0" data-t="0">Reset</button>
           </div>
+          <div class="saved-scenarios">
+            <h4>Saved scenarios</h4>
+            <form id="saveScenarioForm" class="save-scenario-form">
+              <label for="scenarioName">Name this scenario</label>
+              <div class="save-scenario-controls">
+                <input id="scenarioName" name="scenarioName" type="text" maxlength="40" autocomplete="off"
+                  placeholder="e.g. Dry spring" required>
+                <button class="toggle" type="submit">Save current</button>
+              </div>
+            </form>
+            <p id="scenarioStatus" class="cs scenario-status" role="status" aria-live="polite"></p>
+            <ul id="savedScenarios" class="saved-scenario-list" aria-label="Saved climate scenarios"></ul>
+          </div>
           <div class="grid g2" style="gap:14px;margin-top:24px">
             <div class="imp">
               <div class="k">Soil-moisture index</div>
@@ -532,6 +545,7 @@
     Observe · Predict · Simulate
   </footer>
 
+  <script src="js/scenario-store.js"></script>
   <script src="js/landing.js"></script>
   <script>
     (() => {
