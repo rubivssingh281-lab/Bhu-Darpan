@@ -386,7 +386,77 @@ function buildForecast(canvas, d, color) {
 }
 
 // ---------- Simulator ----------
-let simChart, simTimer;
+let simChart, simTimer, simScenarioStore;
+function setScenarioStatus(message, isError = false) {
+  const status = el('scenarioStatus');
+  status.textContent = message;
+  status.classList.toggle('error', isError);
+}
+function clearPresetSelection() {
+  el('simPresets').querySelectorAll('.toggle').forEach(button => button.classList.remove('active'));
+}
+function setScenarioInputs(rain, temp) {
+  el('rainS').value = String(rain);
+  el('tempS').value = String(temp);
+  el('rainS').setAttribute('aria-valuenow', String(rain));
+  el('tempS').setAttribute('aria-valuenow', String(temp));
+}
+function renderSavedScenarios() {
+  const list = el('savedScenarios');
+  list.replaceChildren();
+  let scenarios;
+  try {
+    scenarios = simScenarioStore.list();
+  } catch (error) {
+    setScenarioStatus(error.message, true);
+    return;
+  }
+  if (!scenarios.length) {
+    const empty = document.createElement('li');
+    empty.className = 'cs';
+    empty.textContent = 'No saved scenarios yet.';
+    list.append(empty);
+    setScenarioStatus('');
+    return;
+  }
+  scenarios.forEach(scenario => {
+    const item = document.createElement('li');
+    item.className = 'saved-scenario';
+    const details = document.createElement('span');
+    details.className = 'saved-scenario-details';
+    details.textContent = `${scenario.name} · Rain ${scenario.rain > 0 ? '+' : ''}${scenario.rain}% · Temp ${scenario.temp > 0 ? '+' : ''}${scenario.temp.toFixed(1)}°C`;
+    const actions = document.createElement('span');
+    actions.className = 'saved-scenario-actions';
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.className = 'toggle';
+    load.textContent = 'Load';
+    load.addEventListener('click', () => {
+      setScenarioInputs(scenario.rain, scenario.temp);
+      clearPresetSelection();
+      simUpdate();
+      setScenarioStatus(`Loaded “${scenario.name}”.`);
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'toggle';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove saved scenario ${scenario.name}`);
+    remove.addEventListener('click', () => {
+      try {
+        simScenarioStore.remove(scenario.name);
+        renderSavedScenarios();
+        setScenarioStatus(`Removed “${scenario.name}”.`);
+      } catch (error) {
+        setScenarioStatus(error.message, true);
+      }
+    });
+    actions.append(load, remove);
+    item.append(details, actions);
+    list.append(item);
+  });
+  setScenarioStatus(`${scenarios.length} of ${window.BhuDarpanScenarioStore.maxScenarios} scenarios saved.`);
+}
 function loadSimulator() {
   simChart = new Chart(el('simChart'), {
     type: 'bar',
@@ -397,10 +467,35 @@ function loadSimulator() {
     },
     options: { maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 12 } } }, scales: { x: { grid: { display: false } }, y: { grid: { color: GRID }, border: { display: false } } } }
   });
-  el('rainS').addEventListener('input', simUpdate); el('tempS').addEventListener('input', simUpdate);
+  try {
+    simScenarioStore = window.BhuDarpanScenarioStore.createScenarioStore(window.localStorage);
+    renderSavedScenarios();
+  } catch (error) {
+    setScenarioStatus(`Saved scenarios are unavailable: ${error.message}`, true);
+  }
+  el('saveScenarioForm').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!simScenarioStore) {
+    setScenarioStatus('Saved scenarios are unavailable in this browser.', true);
+    return;
+    }
+    try {
+    const name = el('scenarioName').value;
+    const rain = Number(el('rainS').value);
+    const temp = Number(el('tempS').value);
+    simScenarioStore.save(name, rain, temp);
+    el('scenarioName').value = '';
+    renderSavedScenarios();
+    setScenarioStatus(`Saved “${name.trim()}”.`);
+    } catch (error) {
+    setScenarioStatus(error.message, true);
+    }
+  });
+  el('rainS').addEventListener('input', () => { clearPresetSelection(); simUpdate(); });
+  el('tempS').addEventListener('input', () => { clearPresetSelection(); simUpdate(); });
   el('simPresets').querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => {
-    el('rainS').value = b.dataset.r; el('tempS').value = b.dataset.t;
-    el('simPresets').querySelectorAll('.toggle').forEach(x => x.classList.remove('active'));
+    setScenarioInputs(Number(b.dataset.r), Number(b.dataset.t));
+    clearPresetSelection();
     b.classList.add('active');
     simUpdate();
   }));

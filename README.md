@@ -71,6 +71,11 @@ offline defaults for every optional integration.
 | Health check | `/api/health` | Version + DB status |
 | Auth (JWT + email OTP) | `/api/auth/*` | Works offline in "dev OTP" mode |
 
+The What-If Simulator can keep up to ten named scenarios in this browser so you can
+return to rainfall and temperature settings later. Saved scenarios stay on this
+device and browser; they are not uploaded or synced to an account. Remove saved
+scenarios from the simulator, or clear this site's browser data to erase them all.
+
 The satellite module (`/satellite`) is behind a sign-in gate. With no SMTP configured,
 the app runs in **dev-OTP mode**: sign-up/sign-in codes are printed to the server
 console and returned in the API response, so you can log in fully offline.
