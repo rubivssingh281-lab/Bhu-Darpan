@@ -1200,6 +1200,94 @@
       color: var(--algae);
     }
 
+    .saved-scenarios {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .saved-scenarios h4 {
+      font-family: var(--fd);
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+
+    .save-scenario-form label {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-bottom: 5px;
+    }
+
+    .save-scenario-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .save-scenario-controls input {
+      flex: 1 1 160px;
+      min-width: 0;
+      padding: 8px 12px;
+      border: 1px solid var(--line-2);
+      border-radius: 20px;
+      background: var(--panel);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .save-scenario-controls input:focus-visible,
+    .saved-scenario-actions button:focus-visible {
+      outline: 2px solid var(--algae);
+      outline-offset: 2px;
+    }
+
+    .scenario-status {
+      min-height: 1.5em;
+      margin-top: 6px;
+    }
+
+    .scenario-status.error {
+      color: var(--clay);
+    }
+
+    .saved-scenario-list {
+      display: grid;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      list-style: none;
+    }
+
+    .saved-scenario {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+
+    .saved-scenario-details {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .saved-scenario-actions {
+      display: flex;
+      flex: none;
+      gap: 6px;
+    }
+
+    .saved-scenario-actions .toggle {
+      padding: 5px 10px;
+      font-size: 11px;
+    }
+
     input[type=range] {
       -webkit-appearance: none;
       width: 100%;
@@ -1542,6 +1630,11 @@
     }
 
     @media(max-width:560px) {
+      .saved-scenario {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
       .news-item .ni-img {
         width: 108px;
       }
