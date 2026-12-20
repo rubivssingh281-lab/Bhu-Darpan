@@ -83,7 +83,12 @@ test('dashboard copies load the comparison helper before their app script', () =
 });
 
 test('served and source dashboard assets stay in sync', () => {
-  for (const asset of ['index.html', 'js/landing.js', 'js/scenario-comparison.js']) {
+  for (const asset of [
+    'index.html',
+    'js/landing.js',
+    'js/scenario-comparison.js',
+    'css/landing.css',
+  ]) {
     assert.equal(
       fs.readFileSync(path.join(__dirname, asset), 'utf8'),
       fs.readFileSync(path.join(__dirname, '..', 'Backend', 'webapp', asset), 'utf8'),
