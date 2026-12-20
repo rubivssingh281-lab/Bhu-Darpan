@@ -386,11 +386,94 @@ function buildForecast(canvas, d, color) {
 }
 
 // ---------- Simulator ----------
-let simChart, simTimer, simScenarioStore;
+let simChart, simTimer, simScenarioStore, scenarioComparisonRun = 0, comparisonInProgress = false;
 function setScenarioStatus(message, isError = false) {
   const status = el('scenarioStatus');
   status.textContent = message;
   status.classList.toggle('error', isError);
+}
+function setScenarioComparisonStatus(message, isError = false) {
+  const status = el('scenarioCompareStatus');
+  status.textContent = message;
+  status.classList.toggle('error', isError);
+}
+function clearScenarioComparison(message = '') {
+  scenarioComparisonRun += 1;
+  el('scenarioComparisonRows').replaceChildren();
+  el('scenarioComparisonResults').hidden = true;
+  setScenarioComparisonStatus(message);
+}
+function updateScenarioCompareControls() {
+  const selected = el('savedScenarios').querySelectorAll('.scenario-compare-select:checked').length;
+  const { minScenarios, maxScenarios } = window.BhuDarpanScenarioComparison;
+  el('scenarioCompareCount').textContent = `${selected} selected · choose ${minScenarios}–${maxScenarios}`;
+  el('compareScenarios').disabled = comparisonInProgress ||
+    selected < minScenarios || selected > maxScenarios;
+}
+function renderScenarioComparison(rows) {
+  const body = el('scenarioComparisonRows');
+  body.replaceChildren();
+  rows.forEach(({ scenario, result }) => {
+    const row = document.createElement('tr');
+    const name = document.createElement('th');
+    name.scope = 'row';
+    name.textContent = scenario.name;
+    row.append(name);
+    const values = [
+      `${scenario.rain > 0 ? '+' : ''}${scenario.rain}%`,
+      `${scenario.temp > 0 ? '+' : ''}${scenario.temp.toFixed(1)}°C`,
+      result.soil_moisture_index.toFixed(2),
+      `${result.drought_risk_score}/100`,
+      `${result.crop_water_stress} (${result.crop_water_stress_score}/100)`,
+      `${result.reservoir_inflow_change_pct > 0 ? '+' : ''}${result.reservoir_inflow_change_pct}%`,
+    ];
+    values.forEach(value => {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      row.append(cell);
+    });
+    body.append(row);
+  });
+  el('scenarioComparisonResults').hidden = false;
+}
+async function compareSelectedScenarios() {
+  let saved;
+  try {
+    saved = simScenarioStore.list();
+  } catch (error) {
+    setScenarioComparisonStatus(`Saved scenarios are unavailable: ${error.message}`, true);
+    return;
+  }
+  const selectedNames = new Set(
+    [...el('savedScenarios').querySelectorAll('.scenario-compare-select:checked')]
+      .map(input => input.value),
+  );
+  const selected = saved.filter(scenario => selectedNames.has(scenario.name));
+  const run = ++scenarioComparisonRun;
+  comparisonInProgress = true;
+  el('scenarioComparisonResults').hidden = true;
+  setScenarioComparisonStatus(`Comparing ${selected.length} scenarios…`);
+  updateScenarioCompareControls();
+  try {
+    const rows = await window.BhuDarpanScenarioComparison.compareScenarios(
+      selected,
+      scenario => api('/api/climate/whatif', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rain_pct: scenario.rain, temp_c: scenario.temp }),
+      }),
+    );
+    if (run !== scenarioComparisonRun) return;
+    renderScenarioComparison(rows);
+    setScenarioComparisonStatus(`${rows.length} scenarios compared with the current live baseline.`);
+  } catch (error) {
+    if (run === scenarioComparisonRun) {
+      setScenarioComparisonStatus(`Comparison failed: ${error.message}`, true);
+    }
+  } finally {
+    comparisonInProgress = false;
+    updateScenarioCompareControls();
+  }
 }
 function clearPresetSelection() {
   el('simPresets').querySelectorAll('.toggle').forEach(button => button.classList.remove('active'));
@@ -403,11 +486,16 @@ function setScenarioInputs(rain, temp) {
 }
 function renderSavedScenarios() {
   const list = el('savedScenarios');
+  const selectedNames = new Set(
+    [...list.querySelectorAll('.scenario-compare-select:checked')].map(input => input.value),
+  );
   list.replaceChildren();
   let scenarios;
   try {
     scenarios = simScenarioStore.list();
   } catch (error) {
+    clearScenarioComparison();
+    updateScenarioCompareControls();
     setScenarioStatus(error.message, true);
     return;
   }
@@ -417,6 +505,7 @@ function renderSavedScenarios() {
     empty.textContent = 'No saved scenarios yet.';
     list.append(empty);
     setScenarioStatus('');
+    updateScenarioCompareControls();
     return;
   }
   scenarios.forEach(scenario => {
@@ -425,6 +514,15 @@ function renderSavedScenarios() {
     const details = document.createElement('span');
     details.className = 'saved-scenario-details';
     details.textContent = `${scenario.name} · Rain ${scenario.rain > 0 ? '+' : ''}${scenario.rain}% · Temp ${scenario.temp > 0 ? '+' : ''}${scenario.temp.toFixed(1)}°C`;
+    const selectLabel = document.createElement('label');
+    selectLabel.className = 'saved-scenario-select';
+    const select = document.createElement('input');
+    select.type = 'checkbox';
+    select.className = 'scenario-compare-select';
+    select.value = scenario.name;
+    select.checked = selectedNames.has(scenario.name);
+    select.setAttribute('aria-label', `Select ${scenario.name} for comparison`);
+    selectLabel.append(select, details);
     const actions = document.createElement('span');
     actions.className = 'saved-scenario-actions';
     const load = document.createElement('button');
@@ -445,6 +543,7 @@ function renderSavedScenarios() {
     remove.addEventListener('click', () => {
       try {
         simScenarioStore.remove(scenario.name);
+        clearScenarioComparison();
         renderSavedScenarios();
         setScenarioStatus(`Removed “${scenario.name}”.`);
       } catch (error) {
@@ -452,10 +551,11 @@ function renderSavedScenarios() {
       }
     });
     actions.append(load, remove);
-    item.append(details, actions);
+    item.append(selectLabel, actions);
     list.append(item);
   });
   setScenarioStatus(`${scenarios.length} of ${window.BhuDarpanScenarioStore.maxScenarios} scenarios saved.`);
+  updateScenarioCompareControls();
 }
 function loadSimulator() {
   simChart = new Chart(el('simChart'), {
@@ -473,6 +573,20 @@ function loadSimulator() {
   } catch (error) {
     setScenarioStatus(`Saved scenarios are unavailable: ${error.message}`, true);
   }
+  el('savedScenarios').addEventListener('change', event => {
+    if (!event.target.matches('.scenario-compare-select')) return;
+    const selected = el('savedScenarios').querySelectorAll('.scenario-compare-select:checked');
+    const { maxScenarios } = window.BhuDarpanScenarioComparison;
+    if (selected.length > maxScenarios) {
+      event.target.checked = false;
+      clearScenarioComparison();
+      setScenarioComparisonStatus(`Compare up to ${maxScenarios} scenarios at a time.`, true);
+    } else {
+      clearScenarioComparison(selected.length ? 'Selection changed. Compare again to refresh results.' : '');
+    }
+    updateScenarioCompareControls();
+  });
+  el('compareScenarios').addEventListener('click', compareSelectedScenarios);
   el('saveScenarioForm').addEventListener('submit', event => {
     event.preventDefault();
     if (!simScenarioStore) {

@@ -348,6 +348,30 @@
             </form>
             <p id="scenarioStatus" class="cs scenario-status" role="status" aria-live="polite"></p>
             <ul id="savedScenarios" class="saved-scenario-list" aria-label="Saved climate scenarios"></ul>
+            <div class="scenario-compare-controls">
+              <button id="compareScenarios" class="toggle" type="button" disabled>Compare selected</button>
+              <span id="scenarioCompareCount" class="cs">Select 2–4 scenarios</span>
+            </div>
+            <p id="scenarioCompareStatus" class="cs scenario-status" role="status" aria-live="polite"></p>
+            <div id="scenarioComparisonResults" class="scenario-comparison-results" hidden>
+              <div class="scenario-comparison-scroll" role="region" aria-label="Saved scenario comparison" tabindex="0">
+                <table class="scenario-comparison-table">
+                  <caption>Projected outcomes under this season’s live baseline</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Scenario</th>
+                      <th scope="col">Rainfall</th>
+                      <th scope="col">Temperature</th>
+                      <th scope="col">Soil moisture</th>
+                      <th scope="col">Drought risk</th>
+                      <th scope="col">Crop-water stress</th>
+                      <th scope="col">Reservoir inflow</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scenarioComparisonRows"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
           <div class="grid g2" style="gap:14px;margin-top:24px">
             <div class="imp">
