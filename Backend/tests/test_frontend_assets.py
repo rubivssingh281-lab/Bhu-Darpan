@@ -73,6 +73,7 @@ def test_frontend_webapp_synchronization():
         "css/landing.css",
         "css/satellite.css",
         "js/landing.js",
+        "js/scenario-comparison.js",
         "js/satellite.js",
         "js/firebase-config.js",
         "images/logo.png",
@@ -95,6 +96,7 @@ def test_javascript_syntax_sanity():
 
     for js_path in [
         root / "frontend" / "js" / "landing.js",
+        root / "frontend" / "js" / "scenario-comparison.js",
         root / "frontend" / "js" / "satellite.js",
     ]:
         code = js_path.read_text(encoding="utf-8")

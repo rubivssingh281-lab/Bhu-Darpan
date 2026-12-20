@@ -283,7 +283,9 @@ stored in `models/jk_state_daily_50y.csv`, which anchors every anomaly and clima
   hazard has its own endpoint and a judge-explainable definition (e.g. SPI-based drought).
 - **What-If Simulator** — adjust rainfall/temperature and instantly see downstream impacts
   on soil moisture, crop-water stress, reservoir inflow, and sector risk (agri, hydropower,
-  water supply). It turns the twin into a planning tool, not just a dashboard.
+  water supply). Save up to ten cases locally, then compare two to four saved scenarios
+  side by side against the current seasonal baseline. It turns the twin into a planning
+  tool, not just a dashboard.
 - **Data & Models** — the provenance page: real-time KPIs (records, datasets, models,
   mean skill), the live gridded-field heatmap, multi-source assimilation with per-district
   fused values and an uncertainty map, dataset registry, and the model registry.

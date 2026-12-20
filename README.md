@@ -72,7 +72,9 @@ offline defaults for every optional integration.
 | Auth (JWT + email OTP) | `/api/auth/*` | Works offline in "dev OTP" mode |
 
 The What-If Simulator can keep up to ten named scenarios in this browser so you can
-return to rainfall and temperature settings later. Saved scenarios stay on this
+return to rainfall and temperature settings later. Select two to four saved scenarios
+and compare their projected soil moisture, drought risk, crop-water stress, and reservoir
+inflow side by side against the current seasonal baseline. Saved scenarios stay on this
 device and browser; they are not uploaded or synced to an account. Remove saved
 scenarios from the simulator, or clear this site's browser data to erase them all.
 
