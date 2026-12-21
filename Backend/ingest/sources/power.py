@@ -82,16 +82,24 @@ def _open_netcdf_bytes(content: bytes) -> xr.Dataset:
             os.unlink(path)
 
 
+def _validate_var_region(var: str, region: str) -> None:
+    if var not in VARIABLES:
+        raise ValueError(f"unknown variable {var!r}")
+    if region not in REGIONS:
+        raise ValueError(f"unknown region {region!r}")
+
+
 def fetch(var: str, region: str, start: str, end: str) -> xr.Dataset:
     """Fetch one canonical variable over a region for a YYYYMMDD date range.
 
     Returns an xarray Dataset with a single data variable named `var` and
     dimensions (time, lat, lon).
     """
-    if var not in VARIABLES:
-        raise ValueError(f"unknown variable {var!r}")
-    if region not in REGIONS:
-        raise ValueError(f"unknown region {region!r}")
+    _validate_var_region(var, region)
+    if len(start) != 8 or len(end) != 8 or not (start.isdigit() and end.isdigit()):
+        raise ValueError(f"dates must be YYYYMMDD strings, got {start!r}..{end!r}")
+    if start > end:
+        raise ValueError(f"start date {start!r} must not be after end date {end!r}")
     param = VARIABLES[var]["power"]
     bbox = REGIONS[region]
 
@@ -114,6 +122,7 @@ def fetch(var: str, region: str, start: str, end: str) -> xr.Dataset:
 
 def fetch_climatology(var: str, region: str) -> xr.Dataset:
     """Per-cell long-term climatology (13 = 12 months + annual) for a variable."""
+    _validate_var_region(var, region)
     param = VARIABLES[var]["power"]
     da = _fetch_grid(_CLIM, param, REGIONS[region], {})
     if "time" in da.dims:                 # 13 steps → month index 0..11 + annual(12)
