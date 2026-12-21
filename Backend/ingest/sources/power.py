@@ -9,6 +9,7 @@ https://power.larc.nasa.gov/docs/services/api/temporal/daily/
 from __future__ import annotations
 
 import math
+import os
 import tempfile
 
 import numpy as np
@@ -65,15 +66,20 @@ def _open_netcdf_bytes(content: bytes) -> xr.Dataset:
     with tempfile.NamedTemporaryFile(suffix=".nc", delete=False) as tf:
         tf.write(content)
         path = tf.name
-    ds = xr.open_dataset(path)
-    rename = {}
-    for cand in ("latitude", "Latitude", "y"):
-        if cand in ds.coords:
-            rename[cand] = "lat"
-    for cand in ("longitude", "Longitude", "x"):
-        if cand in ds.coords:
-            rename[cand] = "lon"
-    return ds.rename(rename) if rename else ds
+    try:
+        with xr.open_dataset(path) as ds:
+            loaded = ds.load()
+        rename = {}
+        for cand in ("latitude", "Latitude", "y"):
+            if cand in loaded.coords:
+                rename[cand] = "lat"
+        for cand in ("longitude", "Longitude", "x"):
+            if cand in loaded.coords:
+                rename[cand] = "lon"
+        return loaded.rename(rename) if rename else loaded
+    finally:
+        if os.path.exists(path):
+            os.unlink(path)
 
 
 def fetch(var: str, region: str, start: str, end: str) -> xr.Dataset:
