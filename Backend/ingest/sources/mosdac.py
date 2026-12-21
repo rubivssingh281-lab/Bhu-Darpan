@@ -16,8 +16,6 @@ import os
 
 import xarray as xr
 
-from ..config import REGIONS, VARIABLES
-
 PRODUCTS = {
     "lst": "3RIMG_L2B_LST",
     "sst": "3RIMG_L2B_SST",

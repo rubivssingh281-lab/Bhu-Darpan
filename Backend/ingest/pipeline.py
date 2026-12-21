@@ -12,7 +12,6 @@ import json
 from datetime import datetime, timezone
 
 import numpy as np
-import xarray as xr
 
 from .config import GRIDDED_DIR, MANIFEST, REGIONS, VARIABLES, res_for
 from .regrid import regrid

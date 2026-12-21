@@ -7,7 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))  # Backe
 import numpy as np
 from PIL import Image
 
-from app.services import engine, segmentation, detection, change_detection, preprocessing
+from app.services import engine, segmentation, detection, preprocessing
 
 
 def make_synthetic(seed=0):
