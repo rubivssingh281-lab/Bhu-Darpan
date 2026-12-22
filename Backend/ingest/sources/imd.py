@@ -18,7 +18,11 @@ _CACHE = GRIDDED_DIR / "_imd_raw"
 
 
 def _years(start: str, end: str) -> tuple[int, int]:
-    return datetime.strptime(start, "%Y%m%d").year, datetime.strptime(end, "%Y%m%d").year
+    dt_start = datetime.strptime(start, "%Y%m%d")
+    dt_end = datetime.strptime(end, "%Y%m%d")
+    if dt_start > dt_end:
+        raise ValueError(f"start date {start!r} must not be after end date {end!r}")
+    return dt_start.year, dt_end.year
 
 
 def _one(var_type: str, y0: int, y1: int) -> xr.Dataset:
@@ -36,6 +40,10 @@ def _one(var_type: str, y0: int, y1: int) -> xr.Dataset:
 
 
 def fetch(var: str, region: str, start: str, end: str) -> xr.Dataset:
+    if var not in VARIABLES or (var != "tmean" and "imd" not in VARIABLES[var]):
+        raise ValueError(f"IMD source does not provide variable {var!r}")
+    if region not in REGIONS:
+        raise ValueError(f"unknown region {region!r}")
     y0, y1 = _years(start, end)
     lat0, lat1, lon0, lon1 = REGIONS[region]
 
