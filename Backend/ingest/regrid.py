@@ -21,12 +21,14 @@ def target_grid(region: str, res: float | None = None):
 
 
 def regrid(ds: xr.Dataset, region: str, res: float | None = None) -> xr.Dataset:
+    if region not in REGIONS:
+        raise ValueError(f"unknown region {region!r}")
     res = res or res_for(region)
     lats, lons = target_grid(region, res)
     # ensure ascending coords for interp
-    if ds.lat[0] > ds.lat[-1]:
+    if ds.lat.size > 1 and ds.lat[0] > ds.lat[-1]:
         ds = ds.sortby("lat")
-    if ds.lon[0] > ds.lon[-1]:
+    if ds.lon.size > 1 and ds.lon[0] > ds.lon[-1]:
         ds = ds.sortby("lon")
     out = ds.interp(lat=lats, lon=lons, method="linear")
     out.attrs.update(regridded_to=f"{res}deg regular grid", region=region)
