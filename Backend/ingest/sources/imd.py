@@ -40,7 +40,7 @@ def _one(var_type: str, y0: int, y1: int) -> xr.Dataset:
 
 
 def fetch(var: str, region: str, start: str, end: str) -> xr.Dataset:
-    if var not in VARIABLES or (var != "tmean" and "imd" not in VARIABLES[var]):
+    if var not in VARIABLES or (var != "tmean" and not VARIABLES[var].get("imd")):
         raise ValueError(f"IMD source does not provide variable {var!r}")
     if region not in REGIONS:
         raise ValueError(f"unknown region {region!r}")

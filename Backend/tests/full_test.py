@@ -13,18 +13,19 @@ Usage (from Backend/, venv active):
     #    python full_test.py
 """
 import io
+import pathlib
 import sys
 import time
-import pathlib
 import warnings
-warnings.filterwarnings("ignore")
-
-# Make the Backend/ package root importable (run as `python tests/full_test.py`)
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 import numpy as np
 import requests
 from PIL import Image
+
+warnings.filterwarnings("ignore")
+
+# Make the Backend/ package root importable (run as `python tests/full_test.py`)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 B = "http://127.0.0.1:8000"
 P = F = S = 0
@@ -34,33 +35,44 @@ FAILS = []
 def check(name, cond, extra=""):
     global P, F
     if cond:
-        P += 1; print(f"  [PASS] {name} {extra}")
+        P += 1
+        print(f"  [PASS] {name} {extra}")
     else:
-        F += 1; FAILS.append(name); print(f"  [FAIL] {name} {extra}")
+        F += 1
+        FAILS.append(name)
+        print(f"  [FAIL] {name} {extra}")
 
 
 def skip(name, why=""):
     global S
-    S += 1; print(f"  [SKIP] {name} {why}")
+    S += 1
+    print(f"  [SKIP] {name} {why}")
 
 
 def get(path, token=None, **params):
     h = {"Authorization": "Bearer " + token} if token else {}
     r = requests.get(B + path, headers=h, params=params, timeout=60)
-    try: return r.status_code, r.json()
-    except Exception: return r.status_code, {}
+    try:
+        return r.status_code, r.json()
+    except Exception:
+        return r.status_code, {}
 
 
 def post(path, body=None, token=None, files=None, data=None):
     h = {"Authorization": "Bearer " + token} if token else {}
     r = requests.post(B + path, json=body if files is None else None,
                       files=files, data=data, headers=h, timeout=120)
-    try: return r.status_code, r.json()
-    except Exception: return r.status_code, {}
+    try:
+        return r.status_code, r.json()
+    except Exception:
+        return r.status_code, {}
 
 
 def solid(rgb, size=96):
-    im = Image.new("RGB", (size, size), rgb); b = io.BytesIO(); im.save(b, "PNG"); return b.getvalue()
+    im = Image.new("RGB", (size, size), rgb)
+    b = io.BytesIO()
+    im.save(b, "PNG")
+    return b.getvalue()
 
 
 print("\n===== 1. INFRA / HEALTH =====")
@@ -174,7 +186,8 @@ else:
         preds, tgts = [], []
         with torch.no_grad():
             for x, y in DataLoader(Subset(ds, te), batch_size=256):
-                preds.append(model(x).argmax(1).numpy()); tgts.append(y.numpy())
+                preds.append(model(x).argmax(1).numpy())
+                tgts.append(y.numpy())
         acc = float((np.concatenate(preds) == np.concatenate(tgts)).mean()) * 100
         stored = (lm.metrics() or {}).get("test_accuracy_pct")
         check("held-out test acc >= 94%", acc >= 94.0, f"(measured {acc:.2f}%)")
