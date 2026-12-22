@@ -37,6 +37,14 @@ def _get(params):
 
 
 def fetch(var: str, region: str, start: str, end: str) -> xr.Dataset:
+    if var not in VARIABLES or "openmeteo" not in VARIABLES[var]:
+        raise ValueError(f"Open-Meteo source does not provide variable {var!r}")
+    if region not in REGIONS:
+        raise ValueError(f"unknown region {region!r}")
+    if len(start) != 8 or len(end) != 8 or not (start.isdigit() and end.isdigit()):
+        raise ValueError(f"dates must be YYYYMMDD strings, got {start!r}..{end!r}")
+    if start > end:
+        raise ValueError(f"start date {start!r} must not be after end date {end!r}")
     daily = VARIABLES[var]["openmeteo"]
     lat0, lat1, lon0, lon1 = REGIONS[region]
     lats = np.round(np.arange(lat0, lat1 + 1e-6, _SAMPLE_DEG), 4)
@@ -59,6 +67,8 @@ def fetch(var: str, region: str, start: str, end: str) -> xr.Dataset:
         }
         data = _get(params)
         locs = data if isinstance(data, list) else [data]
+        if not locs or "daily" not in locs[0]:
+            raise RuntimeError("Open-Meteo returned an empty or malformed response")
         if times is None:
             times = np.array(locs[0]["daily"]["time"], dtype="datetime64[D]")
             arr = np.full((len(times), ny, nx), np.nan, dtype=np.float32)
