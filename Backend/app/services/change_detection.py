@@ -7,7 +7,7 @@ derived from segmenting both epochs. Produces a red/green change overlay.
 from __future__ import annotations
 
 import gc
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
@@ -25,7 +25,7 @@ class ChangeResult:
     before_rgb: np.ndarray
     after_rgb: np.ndarray
     method: str = "spectral"              # "cnn+spectral" or "spectral"
-    transitions: list = None              # top land-cover transitions [{from,to,pct}]
+    transitions: list[dict] = field(default_factory=list)  # top land-cover transitions [{from,to,pct}]
 
 
 def detect_change(before: np.ndarray, after: np.ndarray,
@@ -91,18 +91,21 @@ def detect_change(before: np.ndarray, after: np.ndarray,
     transitions = []
     if change_bool.any():
         tot = int(np.count_nonzero(change_bool))
-        fb = seg_b.class_map[change_bool]
-        fa = seg_a.class_map[change_bool]
-        pair_counts = {}
-        for bi, ai in zip(fb, fa):
-            if bi == ai:
-                continue
-            pair_counts[(int(bi), int(ai))] = pair_counts.get((int(bi), int(ai)), 0) + 1
-        for (fi, ti), cnt in sorted(pair_counts.items(), key=lambda kv: kv[1], reverse=True)[:5]:
-            transitions.append({
-                "from": CLASSES[fi], "to": CLASSES[ti],
-                "pct": round(100.0 * cnt / tot, 1),
-            })
+        fb = seg_b.class_map[change_bool].astype(np.int64, copy=False)
+        fa = seg_a.class_map[change_bool].astype(np.int64, copy=False)
+        diff_mask = fb != fa
+        if diff_mask.any():
+            n_cls = len(CLASSES)
+            codes = fb[diff_mask] * n_cls + fa[diff_mask]
+            uniq, counts = np.unique(codes, return_counts=True)
+            order = np.argsort(counts)[::-1][:5]
+            for idx_u in order:
+                code = int(uniq[idx_u])
+                fi, ti = divmod(code, n_cls)
+                transitions.append({
+                    "from": CLASSES[fi], "to": CLASSES[ti],
+                    "pct": round(100.0 * int(counts[idx_u]) / tot, 1),
+                })
 
     return ChangeResult(
         change_map_rgb=change_map_rgb,
