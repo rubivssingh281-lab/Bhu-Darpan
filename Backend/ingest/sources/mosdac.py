@@ -26,16 +26,21 @@ _PORTAL = "https://www.mosdac.gov.in/"
 
 def read_local(path: str, var: str, hint_names: list[str] | None = None) -> xr.Dataset:
     """Decode a locally-downloaded INSAT HDF5/NetCDF granule into a standard Dataset."""
-    ds = xr.open_dataset(path)  # netCDF4 engine reads HDF5-EOS granules
-    names = hint_names or list(ds.data_vars)
-    dvar = next((n for n in names if n in ds.data_vars), list(ds.data_vars)[0])
-    da = ds[dvar]
+    if not path:
+        raise ValueError("granule path must not be empty")
+    with xr.open_dataset(path) as ds:  # netCDF4 engine reads HDF5-EOS granules
+        data_vars = list(ds.data_vars)
+        if not data_vars:
+            raise ValueError(f"no data variables found in {path}")
+        names = hint_names or data_vars
+        dvar = next((n for n in names if n in ds.data_vars), data_vars[0])
+        da = ds[dvar].load()
     rename = {}
     for cand in ("latitude", "Latitude", "y"):
-        if cand in ds.coords:
+        if cand in da.coords:
             rename[cand] = "lat"
     for cand in ("longitude", "Longitude", "x"):
-        if cand in ds.coords:
+        if cand in da.coords:
             rename[cand] = "lon"
     da = da.rename(rename) if rename else da
     out = da.to_dataset(name=var)
