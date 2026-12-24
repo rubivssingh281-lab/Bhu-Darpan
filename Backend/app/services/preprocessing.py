@@ -9,20 +9,29 @@ import io
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 from ..config import settings
 
 
 def load_image(data: bytes) -> np.ndarray:
     """Decode raw bytes into an RGB uint8 numpy array (H, W, 3)."""
-    img = Image.open(io.BytesIO(data)).convert("RGB")
-    return np.asarray(img, dtype=np.uint8)
+    if not data:
+        raise ValueError("image payload must not be empty")
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            return np.asarray(img.convert("RGB"), dtype=np.uint8)
+    except UnidentifiedImageError as exc:
+        raise ValueError("invalid or unsupported image data") from exc
 
 
 def resize_max(arr: np.ndarray, max_dim: int | None = None) -> np.ndarray:
     """Downscale so the longest side <= max_dim (keeps aspect ratio)."""
+    if arr.size == 0 or arr.ndim < 2:
+        raise ValueError("input image array must be non-empty 2D/3D")
     max_dim = max_dim or settings.max_image_dim
+    if max_dim <= 0:
+        raise ValueError(f"max_dim must be positive, got {max_dim}")
     h, w = arr.shape[:2]
     scale = max_dim / float(max(h, w))
     if scale < 1.0:
