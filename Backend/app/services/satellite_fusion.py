@@ -45,19 +45,19 @@ def fuse_surface_temperature(region: str = "jk") -> dict | None:
     lons = np.asarray(air["lons"], float)
     air_val = np.asarray(air["value"], float)
     lst_val = np.asarray(lst["value"], float)
+    if lats.size == 0 or lons.size == 0 or lst_val.size == 0:
+        return None
 
     # Grids share the region/resolution; if the LST grid differs, sample it onto the
     # air-temp grid nearest-neighbour so observations align.
     if lst_val.shape != air_val.shape:
         li = np.asarray(lst["lats"], float)
         lo = np.asarray(lst["lons"], float)
-        resampled = np.full_like(air_val, np.nan)
-        for i, la in enumerate(lats):
-            ii = int(np.abs(li - la).argmin())
-            for j, ln in enumerate(lons):
-                jj = int(np.abs(lo - ln).argmin())
-                resampled[i, j] = lst_val[ii, jj]
-        lst_val = resampled
+        if li.size == 0 or lo.size == 0:
+            return None
+        ii = np.abs(li[:, None] - lats[None, :]).argmin(axis=0)
+        jj = np.abs(lo[:, None] - lons[None, :]).argmin(axis=0)
+        lst_val = lst_val[np.ix_(ii, jj)]
 
     # Build satellite observations (lat, lon, LST) from every finite cell and
     # assimilate them into the air-temperature field (Cressman).
@@ -79,12 +79,14 @@ def fuse_surface_temperature(region: str = "jk") -> dict | None:
         i = int(np.abs(lats - la).argmin())
         j = int(np.abs(lons - ln).argmin())
         if np.isfinite(fused[i, j]):
+            air_c = round(float(air_val[i, j]), 2) if np.isfinite(air_val[i, j]) else None
+            adj_c = round(float(adj[i, j]), 2) if np.isfinite(adj[i, j]) else None
             districts.append({
                 "name": name,
-                "air_temp": round(float(air_val[i, j]), 2),
+                "air_temp": air_c,
                 "satellite_lst": round(float(lst_val[i, j]), 2) if np.isfinite(lst_val[i, j]) else None,
                 "fused": round(float(fused[i, j]), 2),
-                "adjustment": round(float(adj[i, j]), 2),
+                "adjustment": adj_c,
             })
 
     return {
