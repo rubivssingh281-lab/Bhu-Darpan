@@ -24,17 +24,23 @@ def fetch_baseline(lat: float, lon: float, half_km: float = 1.5,
     `size` is the output image edge in pixels.
     """
     try:
-        half_km = max(0.2, min(float(half_km), 25.0))
-        d_lat = half_km / 111.0
-        d_lon = half_km / (111.0 * max(0.2, math.cos(math.radians(lat))))
-        bbox = f"{lon - d_lon},{lat - d_lat},{lon + d_lon},{lat + d_lat}"
+        lat_f, lon_f, half_f = float(lat), float(lon), float(half_km)
+        if not (math.isfinite(lat_f) and math.isfinite(lon_f) and math.isfinite(half_f)):
+            return None
+        if not (-90.0 <= lat_f <= 90.0 and -180.0 <= lon_f <= 180.0):
+            return None
+        px_size = max(64, min(int(size), 2048))
+        half_f = max(0.2, min(half_f, 25.0))
+        d_lat = half_f / 111.0
+        d_lon = half_f / (111.0 * max(0.2, math.cos(math.radians(lat_f))))
+        bbox = f"{lon_f - d_lon},{lat_f - d_lat},{lon_f + d_lon},{lat_f + d_lat}"
         params = {
             "bbox": bbox, "bboxSR": "4326", "imageSR": "4326",
-            "size": f"{size},{size}", "format": "jpg", "f": "image",
+            "size": f"{px_size},{px_size}", "format": "jpg", "f": "image",
         }
-        r = requests.get(_EXPORT, params=params, timeout=timeout)
-        if r.status_code == 200 and r.headers.get("Content-Type", "").startswith("image") and r.content:
-            return r.content
+        with requests.get(_EXPORT, params=params, timeout=timeout) as r:
+            if r.status_code == 200 and r.headers.get("Content-Type", "").startswith("image") and r.content:
+                return r.content
     except Exception:
         pass
     return None
