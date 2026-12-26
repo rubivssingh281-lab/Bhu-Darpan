@@ -36,6 +36,8 @@ def available() -> bool:
 
 def _read_stack(data: bytes) -> np.ndarray | None:
     """Return a (bands, H, W) float array, or None if it can't be decoded."""
+    if not data:
+        return None
     try:
         import rasterio
         with rasterio.open(io.BytesIO(data)) as ds:
@@ -50,6 +52,15 @@ def _read_stack(data: bytes) -> np.ndarray | None:
         return arr
     except Exception:
         return None
+
+
+def _validate_bands(bands: dict, required: tuple[str, ...]) -> None:
+    for key in required:
+        if key not in bands:
+            raise ValueError(f"missing required band mapping {key!r}")
+        idx = bands[key]
+        if isinstance(idx, bool) or not isinstance(idx, int) or idx < 1:
+            raise ValueError(f"band index for {key!r} must be a positive 1-based integer, got {idx!r}")
 
 
 def _norm_index(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -70,8 +81,9 @@ def preview_rgb(data: bytes, bands: dict | None = None) -> np.ndarray | None:
     """False-colour RGB preview (R=NIR, G=Red, B=Green) from a multispectral GeoTIFF,
     so scenes PIL can't decode (float/16-bit/>3-band) still render + segment."""
     bands = bands or DEFAULT_BANDS
+    _validate_bands(bands, ("green", "red", "nir"))
     stack = _read_stack(data)
-    if stack is None or stack.shape[0] < max(bands.values()):
+    if stack is None or stack.ndim != 3 or stack.shape[0] < max(bands["green"], bands["red"], bands["nir"]):
         return None
     nir, red, green = stack[bands["nir"] - 1], stack[bands["red"] - 1], stack[bands["green"] - 1]
     return np.dstack([_stretch(nir), _stretch(red), _stretch(green)])
@@ -84,8 +96,9 @@ def indices(data: bytes, bands: dict | None = None, thr=0.0) -> dict | None:
     gracefully falls back to the RGB detector.
     """
     bands = bands or DEFAULT_BANDS
+    _validate_bands(bands, ("green", "red", "nir", "swir"))
     stack = _read_stack(data)
-    if stack is None or stack.shape[0] < max(bands.values()):
+    if stack is None or stack.ndim != 3 or stack.shape[0] < max(bands.values()):
         return None
 
     def band(name):
