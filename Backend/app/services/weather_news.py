@@ -88,22 +88,30 @@ def _fetch_gnews(key: str, limit: int) -> list[dict]:
 
 
 def headlines(region: str = "jk", limit: int = 8) -> dict:
+    if isinstance(limit, bool):
+        raise ValueError("limit must be an integer")
     limit = max(1, min(int(limit), 20))
     if not settings.news_configured:
         return {"configured": False, "provider": settings.news_provider, "articles": [],
                 "hint": "Set NEWS_API_KEY in Backend/.env (NewsAPI or GNews) to enable "
                         "live weather headlines."}
 
+    provider = settings.news_provider
+    if provider == "gnews":
+        fetch = _fetch_gnews
+    elif provider == "newsapi":
+        fetch = _fetch_newsapi
+    else:
+        raise ValueError(f"unsupported news provider {provider!r}")
+
     with _cache_lock:
         now = time.monotonic()
-        provider = settings.news_provider
         cache_key = (provider, limit)
         if (_cache["data"] is not None
                 and _cache["key"] == cache_key
                 and now - _cache["at"] < _TTL):
             return deepcopy(_cache["data"])
 
-        fetch = _fetch_gnews if provider == "gnews" else _fetch_newsapi
         articles = fetch(settings.news_api_key, limit)
 
         # keep only well-formed, de-duplicated items

@@ -7,6 +7,7 @@ the 'Report Generation' stage of the methodology.
 from __future__ import annotations
 
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -74,9 +75,9 @@ def generate_report(analysis: dict, out_path: Path,
     story.append(Paragraph("AI-based Satellite Image Analysis — Analysis Report", sub))
     story.append(Spacer(1, 6))
     meta = Table([
-        ["Image", analysis.get("name", "—")],
-        ["Analysis ID", analysis.get("id", "—")],
-        ["Generated", analysis.get("created_at", "—")],
+        ["Image", escape(str(analysis.get("name", "—")))],
+        ["Analysis ID", escape(str(analysis.get("id", "—")))],
+        ["Generated", escape(str(analysis.get("created_at", "—")))],
         ["Resolution", f"{analysis.get('width', '?')} × {analysis.get('height', '?')} px"],
         ["Model confidence", f"{analysis.get('confidence', 0)} %"],
     ], colWidths=[4 * cm, 11 * cm])
@@ -91,11 +92,19 @@ def generate_report(analysis: dict, out_path: Path,
     story.append(Spacer(1, 10))
 
     # Imagery row: original + segmentation
-    def _img(p: Path, wcm=7.6):
+    def _img(p: Path, wcm: float = 7.6, max_h_cm: float = 10.5):
         img = RLImage(str(p))
-        ratio = img.imageHeight / float(img.imageWidth)
-        img.drawWidth = wcm * cm
-        img.drawHeight = wcm * cm * ratio
+        iw = float(img.imageWidth) or 1.0
+        ih = float(img.imageHeight) or 1.0
+        ratio = ih / iw
+        draw_w = wcm
+        draw_h = wcm * ratio
+        if draw_h > max_h_cm:
+            scale = max_h_cm / draw_h
+            draw_w *= scale
+            draw_h = max_h_cm
+        img.drawWidth = draw_w * cm
+        img.drawHeight = draw_h * cm
         return img
 
     story.append(Paragraph("Land-Cover Segmentation", h2))
