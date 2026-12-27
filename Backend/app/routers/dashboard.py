@@ -1,6 +1,8 @@
 """Dashboard aggregation route — computes live statistics from stored analyses."""
 from __future__ import annotations
 
+import math
+
 from fastapi import APIRouter, Depends
 
 from ..database import db
@@ -10,14 +12,24 @@ from ..services.constants import CLASSES
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 
+def _safe_num(val) -> float:
+    try:
+        num = float(val)
+        return num if math.isfinite(num) else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def _mean_land_cover(items: list[dict]) -> dict[str, float]:
     out = {c: 0.0 for c in CLASSES}
     if not items:
         return out
     for it in items:
-        lc = it.get("land_cover", {})
+        lc = it.get("land_cover") or {}
+        if not isinstance(lc, dict):
+            continue
         for c in CLASSES:
-            out[c] += float(lc.get(c, 0.0))
+            out[c] += _safe_num(lc.get(c, 0.0))
     return {c: round(out[c] / len(items), 2) for c in CLASSES}
 
 
@@ -25,7 +37,7 @@ def _mean_land_cover(items: list[dict]) -> dict[str, float]:
 def dashboard(user: dict = Depends(get_current_user)):
     analyses = db.analyses.find({"owner": user["id"]})
     analyses.sort(key=lambda d: d.get("created_at", ""))
-    changes = db.changes.find({"owner": user["id"]})
+    changes_count = db.changes.count_documents({"owner": user["id"]})
 
     n = len(analyses)
 
@@ -46,34 +58,40 @@ def dashboard(user: dict = Depends(get_current_user)):
     # Object totals across analyses
     object_totals: dict[str, int] = {}
     for it in analyses:
-        for k, v in it.get("object_counts", {}).items():
-            object_totals[k] = object_totals.get(k, 0) + int(v)
+        counts = it.get("object_counts") or {}
+        if not isinstance(counts, dict):
+            continue
+        for k, v in counts.items():
+            object_totals[k] = object_totals.get(k, 0) + int(_safe_num(v))
 
-    avg_conf = round(sum(it.get("confidence", 0) for it in analyses) / n, 1) if n else 0.0
+    avg_conf = round(sum(_safe_num(it.get("confidence")) for it in analyses) / n, 1) if n else 0.0
     reports = sum(1 for it in analyses if it.get("report_url"))
 
     recent = []
     for it in reversed(analyses[-6:]):
-        lc = it.get("land_cover", {})
-        dominant = max(lc, key=lc.get) if lc else "—"
+        lc = it.get("land_cover") or {}
+        dominant = max(lc, key=lambda k: _safe_num(lc.get(k))) if isinstance(lc, dict) and lc else "—"
         recent.append({
-            "id": it["id"],
-            "name": it["name"],
-            "created_at": it["created_at"],
+            "id": it.get("id", ""),
+            "name": it.get("name", "Untitled"),
+            "created_at": it.get("created_at", ""),
             "thumb": it.get("segmentation_url"),
-            "confidence": it.get("confidence", 0),
+            "confidence": _safe_num(it.get("confidence")),
             "dominant": dominant,
             "report_url": it.get("report_url"),
         })
 
     # Confidence trend (chronological)
-    trend = [{"name": it["name"], "confidence": it.get("confidence", 0)} for it in analyses]
+    trend = [
+        {"name": it.get("name", "Untitled"), "confidence": _safe_num(it.get("confidence"))}
+        for it in analyses
+    ]
 
     return {
         "backend": db.info(),
         "totals": {
             "images": n,
-            "changes": len(changes),
+            "changes": changes_count,
             "reports": reports,
             "objects": sum(object_totals.values()),
         },
