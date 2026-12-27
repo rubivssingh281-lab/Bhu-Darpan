@@ -1,6 +1,7 @@
 """Disaster detection & authority alerting routes."""
 from __future__ import annotations
 
+import math
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -31,6 +32,13 @@ async def detect(
     data = await read_image_upload(file)
     if not data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Empty file")
+    if (lat is None) != (lon is None):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Both lat and lon must be provided together")
+    if lat is not None and lon is not None:
+        if not (math.isfinite(lat) and math.isfinite(lon) and -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid latitude or longitude")
+    if not math.isfinite(extent_km) or not (0.4 <= extent_km <= 50.0):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "extent_km must be between 0.4 and 50.0")
     location = {"lat": lat, "lon": lon} if (lat is not None and lon is not None) else None
 
     baseline_url = None
