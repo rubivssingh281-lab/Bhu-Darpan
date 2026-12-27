@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 
 import numpy as np
@@ -40,16 +41,27 @@ def status():
     }
 
 
+_DS_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+
 @lru_cache(maxsize=16)
 def _field(ds_id: str, max_cells: int = 28):
     import xarray as xr
 
-    path = GRIDDED_DIR / f"{ds_id}.nc"
-    if not path.exists():
+    if not ds_id or not _DS_ID_RE.fullmatch(ds_id) or ".." in ds_id:
+        return None
+    base_dir = GRIDDED_DIR.resolve()
+    path = (GRIDDED_DIR / f"{ds_id}.nc").resolve()
+    if path.parent != base_dir or not path.is_file():
         return None
     with xr.open_dataset(path) as ds:
-        var = [v for v in ds.data_vars][0]
+        data_vars = list(ds.data_vars)
+        if not data_vars:
+            return None
+        var = data_vars[0]
         da = ds[var]
+        if "lat" not in da.sizes or "lon" not in da.sizes:
+            return None
         if "time" in da.dims:
             da = da.mean("time", skipna=True)
         # thin to <= max_cells per axis for a light payload
@@ -92,6 +104,10 @@ def vars(region: str = "jk"):
     return {"region": region, "vars": ga.available(region)}
 
 
+def _safe_round(val) -> float | None:
+    return round(float(val), 2) if np.isfinite(val) else None
+
+
 @router.get("/anomaly")
 def anomaly(var: str = Query("tmean"), region: str = "jk"):
     from ..services import gridded_analysis as ga
@@ -107,7 +123,7 @@ def anomaly(var: str = Query("tmean"), region: str = "jk"):
         "lons": [round(float(x), 3) for x in a["lons"]],
         "anomaly": _grid2list(a["anomaly"]),
         "value": _grid2list(a["value"]),
-        "amin": round(a["amin"], 2), "amax": round(a["amax"], 2), "amean": round(a["amean"], 2),
+        "amin": _safe_round(a["amin"]), "amax": _safe_round(a["amax"]), "amean": _safe_round(a["amean"]),
         "n_cells": a["n_cells"], "valid_cells": a["valid_cells"],
         "districts": d["districts"] if d else [],
     }
@@ -131,7 +147,7 @@ def gridded_forecast(var: str = Query("tmean"), region: str = "jk",
         "lats": [round(float(x), 3) for x in f["lats"]],
         "lons": [round(float(x), 3) for x in f["lons"]],
         "anomaly": _grid2list(f["anomaly"]), "value": _grid2list(f["value"]),
-        "amin": round(f["amin"], 2), "amax": round(f["amax"], 2),
+        "amin": _safe_round(f["amin"]), "amax": _safe_round(f["amax"]),
         "districts": f["districts"], "skill": lead_skill,
     }
 
