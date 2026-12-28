@@ -6,8 +6,10 @@ twin. Heavy work runs in a threadpool so the event loop stays responsive.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
+
+from ingest.config import REGIONS
 
 from ..services import refresh
 
@@ -22,4 +24,6 @@ def ingest_status() -> dict:
 @router.post("/refresh")
 async def ingest_refresh(region: str | None = Query(None)) -> dict:
     """Fetch the latest available window for every live layer (or only `region`)."""
+    if region is not None and region not in REGIONS:
+        raise HTTPException(400, f"unknown region {region!r} (choices: {sorted(REGIONS)})")
     return await run_in_threadpool(refresh.refresh_now, region)
