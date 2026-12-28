@@ -216,7 +216,8 @@ def verify_otp(body: VerifyOtpRequest):
 @router.post("/login", response_model=AuthResponse)
 def login(body: LoginRequest):
     user = db.users.find_one({"email": _normalize_email(body.email)})
-    if not user or not verify_password(body.password, user["password_hash"]):
+    pwd_hash = user.get("password_hash") if user else None
+    if not user or not pwd_hash or not verify_password(body.password, pwd_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
     return _issue(user)
 
@@ -275,21 +276,26 @@ def _verify_firebase_token(id_token: str) -> dict:
             "Unable to verify Google token with Firebase at this time.",
         ) from exc
 
-    if resp.status_code in (400, 401):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired Google Sign-In session")
-    if resp.status_code != 200:
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "Unable to verify Google token with Firebase at this time.",
-        )
-
     try:
-        payload = resp.json()
-    except (ValueError, requests.RequestException) as exc:
-        raise HTTPException(
-            status.HTTP_502_BAD_GATEWAY,
-            "Firebase returned a malformed account response.",
-        ) from exc
+        if resp.status_code in (400, 401):
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired Google Sign-In session")
+        if resp.status_code != 200:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "Unable to verify Google token with Firebase at this time.",
+            )
+
+        try:
+            payload = resp.json()
+        except (ValueError, requests.RequestException) as exc:
+            raise HTTPException(
+                status.HTTP_502_BAD_GATEWAY,
+                "Firebase returned a malformed account response.",
+            ) from exc
+    finally:
+        close_fn = getattr(resp, "close", None)
+        if callable(close_fn):
+            close_fn()
 
     users = payload.get("users") if isinstance(payload, dict) else None
     if not isinstance(users, list) or (users and not isinstance(users[0], dict)):
@@ -321,6 +327,8 @@ def _verify_firebase_token(id_token: str) -> dict:
 def auth_firebase(body: FirebaseAuthRequest):
     """Authenticate or register a user verified via Google Firebase Auth."""
     account = _verify_firebase_token(body.id_token)
+    if account.get("emailVerified") is False:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Firebase email address is not verified")
     email = _normalize_email(account["email"])
     if _normalize_email(body.email) != email:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token email mismatch")
