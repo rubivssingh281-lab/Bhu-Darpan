@@ -82,14 +82,15 @@ def _live_tail(base) -> dict | None:
 
         if p is None:
             try:
-                r = requests.get(
+                with requests.get(
                     "https://power.larc.nasa.gov/api/temporal/daily/point",
                     params={"parameters": "T2M,T2M_MAX,T2M_MIN,PRECTOTCORR", "community": "AG",
                             "longitude": _POWER_LON, "latitude": _POWER_LAT,
                             "start": "20000101", "end": today.strftime("%Y%m%d"), "format": "JSON"},
-                    timeout=(4, 8))
-                r.raise_for_status()
-                p = r.json()["properties"]["parameter"]
+                    timeout=(4, 8),
+                ) as r:
+                    r.raise_for_status()
+                    p = r.json()["properties"]["parameter"]
                 try:
                     cache_file.write_text(json.dumps({"date": today_str, "parameter": p}), encoding="utf-8")
                 except OSError:
@@ -203,6 +204,8 @@ def _spi(series_3mo, months):
 
 
 def _spi_class(x):
+    if not np.isfinite(x):
+        return ("Insufficient data", "#857b67")
     if x <= -2:
         return ("Extreme drought", "#b23b1e")
     if x <= -1.5:
@@ -219,16 +222,24 @@ def _spi_class(x):
 def drought() -> dict:
     D = _data()
     ks, monthly = _monthly_precip(D)
+    if len(monthly) < 3:
+        as_of = f"{ks[-1][0]}-{ks[-1][1]:02d}" if ks else None
+        return {"index": "SPI-3", "as_of": as_of, "value": None,
+                "class": "Insufficient data", "color": "#857b67", "series": [],
+                "note": "Standardized Precipitation Index over 3 months, 1973–2023 baseline."}
     months = np.array([k[1] for k in ks])
     roll3 = np.convolve(monthly, np.ones(3), "valid")             # 3-month sums
     roll3 = np.concatenate([[np.nan, np.nan], roll3])
     spi = _spi(roll3, months)
-    latest = float(spi[-1])
+    finite_idx = np.where(np.isfinite(spi))[0]
+    latest = float(spi[finite_idx[-1]]) if finite_idx.size else float("nan")
+    as_of_k = ks[int(finite_idx[-1])] if finite_idx.size else ks[-1]
     label, color = _spi_class(latest)
     series = [{"t": f"{k[0]}-{k[1]:02d}", "spi": round(float(s), 2)}
               for k, s in list(zip(ks, spi))[-60:] if np.isfinite(s)]
-    return {"index": "SPI-3", "as_of": f"{ks[-1][0]}-{ks[-1][1]:02d}",
-            "value": round(latest, 2), "class": label, "color": color,
+    return {"index": "SPI-3", "as_of": f"{as_of_k[0]}-{as_of_k[1]:02d}",
+            "value": round(latest, 2) if np.isfinite(latest) else None,
+            "class": label, "color": color,
             "series": series,
             "note": "Standardized Precipitation Index over 3 months, 1973–2023 baseline."}
 
