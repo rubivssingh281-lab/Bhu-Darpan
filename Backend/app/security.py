@@ -18,6 +18,8 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain: str, hashed: str) -> bool:
+    if not plain or not hashed:
+        return False
     try:
         return pwd_context.verify(plain, hashed)
     except ValueError:
@@ -37,7 +39,14 @@ def create_access_token(subject: str, extra: Optional[dict] = None) -> str:
 
 
 def decode_access_token(token: str) -> Optional[dict]:
+    if not token or not isinstance(token, str):
+        return None
     try:
-        return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+        return jwt.decode(
+            token,
+            settings.jwt_secret,
+            algorithms=[settings.jwt_algorithm],
+            options={"require": ["sub", "exp"]},
+        )
     except jwt.PyJWTError:
         return None
