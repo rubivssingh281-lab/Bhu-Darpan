@@ -88,7 +88,7 @@ def assimilate(grid: np.ndarray, lats, lons, obs: list[tuple], radius_deg=1.0, a
     """Cressman successive-correction: nudge `grid` toward point observations `obs`
     = [(lat, lon, value)], within `radius_deg`. Returns a fused copy. With no obs it
     returns the grid unchanged (single-source passthrough)."""
-    if not obs:
+    if not obs or len(lats) == 0 or len(lons) == 0:
         return grid
     g = grid.copy()
     LA, LO = np.meshgrid(lats, lons, indexing="ij")
@@ -99,6 +99,8 @@ def assimilate(grid: np.ndarray, lats, lons, obs: list[tuple], radius_deg=1.0, a
         w = np.clip((radius_deg ** 2 - dist2) / (radius_deg ** 2 + dist2), 0, None)
         # nearest current grid value to the obs to form the increment
         gi = np.unravel_index(np.nanargmin(dist2), dist2.shape)
+        if not np.isfinite(g[gi]):
+            continue
         incr = oval - g[gi]
         g = g + alpha * w * incr
     return g
@@ -151,6 +153,8 @@ def anomaly(var: str, region: str = "jk") -> dict | None:
 
 
 def _sample(lats, lons, grid, lat, lon):
+    if len(lats) == 0 or len(lons) == 0 or grid.size == 0:
+        return None
     i = int(np.abs(lats - lat).argmin())
     j = int(np.abs(lons - lon).argmin())
     v = grid[i, j]
@@ -163,10 +167,12 @@ def districts(var: str, region: str = "jk") -> dict | None:
         return None
     out = []
     for name, lat, lon in markers_for(region):
+        val = _sample(a["lats"], a["lons"], a["value"], lat, lon)
+        anom = _sample(a["lats"], a["lons"], a["anomaly"], lat, lon)
         out.append({
             "name": name, "lat": lat, "lon": lon,
-            "value": round(_sample(a["lats"], a["lons"], a["value"], lat, lon) or 0, 2),
-            "anomaly": round(_sample(a["lats"], a["lons"], a["anomaly"], lat, lon) or 0, 2),
+            "value": round(val, 2) if val is not None else None,
+            "anomaly": round(anom, 2) if anom is not None else None,
         })
     return {"var": var, "region": region, "units": a["units"], "districts": out}
 
@@ -204,10 +210,12 @@ def forecast_field(var: str, region: str = "jk", lead: int = 7) -> dict | None:
 
     districts = []
     for name, lat, lon in markers_for(region):
+        fval = _sample(a["lats"], a["lons"], fc_value, lat, lon)
+        fanom = _sample(a["lats"], a["lons"], fc_anom, lat, lon)
         districts.append({
             "name": name, "lat": lat, "lon": lon,
-            "value": round(_sample(a["lats"], a["lons"], fc_value, lat, lon) or 0, 2),
-            "anomaly": round(_sample(a["lats"], a["lons"], fc_anom, lat, lon) or 0, 2),
+            "value": round(fval, 2) if fval is not None else None,
+            "anomaly": round(fanom, 2) if fanom is not None else None,
         })
     return {
         "var": var, "region": region, "units": a["units"], "lead": lead,
