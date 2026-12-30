@@ -38,6 +38,8 @@ def _line_kernels(length: int = 27):
 def _blob_boxes(mask: np.ndarray, min_area: float, max_area: float,
                 aspect_range=(0.0, 1e9), limit: int = 20):
     """Return [(x, y, w, h, purity)] for connected components passing filters."""
+    if mask.size == 0 or limit <= 0:
+        return []
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     out = []
@@ -57,6 +59,10 @@ def _blob_boxes(mask: np.ndarray, min_area: float, max_area: float,
 
 def detect_objects(arr: np.ndarray, class_map: np.ndarray):
     """Run detection; return (objects, counts, annotated_overlay_rgb)."""
+    if arr.ndim != 3 or arr.shape[2] != 3 or arr.size == 0:
+        raise ValueError(f"arr must be a non-empty (H, W, 3) RGB image, got shape {arr.shape}")
+    if class_map.shape != arr.shape[:2]:
+        raise ValueError(f"class_map shape {class_map.shape} does not match image {arr.shape[:2]}")
     h, w = class_map.shape
     total = float(h * w)
     objects: list[dict] = []
