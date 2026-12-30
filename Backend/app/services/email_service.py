@@ -34,7 +34,7 @@ def _html(code: str, purpose: str) -> str:
     action = "confirm your new account" if purpose == "register" else "sign in"
     title = "New account" if purpose == "register" else "Sign-in requested"
     safe_code = html.escape(str(code))
-    spaced = "&nbsp;".join(safe_code)  # airy spacing on the notification
+    spaced = "&nbsp;".join(html.escape(ch) for ch in str(code))  # airy spacing on the notification
     mins = settings.otp_expire_minutes
     fam = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif"
 
@@ -167,7 +167,7 @@ def _html(code: str, purpose: str) -> str:
                     <div style="color:#bfe9dd;font-size:11px;letter-spacing:2px;text-transform:uppercase">
                       Verification code</div>
                     <div style="color:#ffffff;font-size:33px;font-weight:700;letter-spacing:10px;
-                                padding-top:6px">{code}</div>
+                                padding-top:6px">{safe_code}</div>
                   </td></tr>
                 </table>
                 <div style="color:#e6f2ec;font-size:12px;margin-top:11px;line-height:1.5;
