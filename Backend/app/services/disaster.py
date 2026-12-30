@@ -79,6 +79,8 @@ def _model_basis() -> str:
 
 
 def _pct(mask: np.ndarray) -> float:
+    if mask.size == 0:
+        return 0.0
     return round(100.0 * float(np.count_nonzero(mask)) / mask.size, 1)
 
 
@@ -322,7 +324,12 @@ def detect(data: bytes, before: bytes | None = None,
     overlay_url = _save_overlay(arr, impact, overlay_colour) if impact.any() else None
 
     when = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    loc = f" ({location['lat']:.3f}, {location['lon']:.3f})" if location else ""
+    has_coords = (
+        isinstance(location, dict)
+        and location.get("lat") is not None
+        and location.get("lon") is not None
+    )
+    loc = f" ({float(location['lat']):.3f}, {float(location['lon']):.3f})" if has_coords else ""
     if detections:
         top = detections[0]
         alert = (
