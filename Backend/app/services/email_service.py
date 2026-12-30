@@ -10,6 +10,7 @@ This module never stores or logs real user passwords; only the transient OTP.
 """
 from __future__ import annotations
 
+import html
 import logging
 import smtplib
 import ssl
@@ -32,7 +33,8 @@ def _html(code: str, purpose: str) -> str:
     with bgcolor fallbacks, so it renders in Gmail / Apple Mail."""
     action = "confirm your new account" if purpose == "register" else "sign in"
     title = "New account" if purpose == "register" else "Sign-in requested"
-    spaced = "&nbsp;".join(code)  # airy spacing on the notification
+    safe_code = html.escape(str(code))
+    spaced = "&nbsp;".join(safe_code)  # airy spacing on the notification
     mins = settings.otp_expire_minutes
     fam = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif"
 
@@ -235,6 +237,13 @@ def send_otp_email(to_email: str, code: str, purpose: str) -> bool:
     Raises RuntimeError only if SMTP is configured but the send fails (so callers
     can surface a real delivery error to the user).
     """
+    if not to_email or not isinstance(to_email, str) or "@" not in to_email:
+        raise ValueError("Invalid recipient email address")
+    if "\r" in to_email or "\n" in to_email:
+        raise ValueError("Recipient email contains illegal header characters")
+    if not code or not isinstance(code, str) or "\r" in code or "\n" in code:
+        raise ValueError("Invalid OTP code")
+
     if not settings.smtp_configured:
         log.warning("[DEV OTP] %s -> %s (purpose=%s) — SMTP not configured; "
                     "set SMTP_HOST/SMTP_USER/SMTP_PASS to send real email.",
