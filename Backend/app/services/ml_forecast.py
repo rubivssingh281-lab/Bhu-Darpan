@@ -124,11 +124,17 @@ def forecast_series(var: str, horizon: int = 14, anchor_index: int | None = None
     """Recursive multi-step forecast of `var` for `horizon` days past `anchor_index`
     (defaults to the last record). `dat` lets the caller seed from the live-extended
     record (latest real observations); the model itself is trained on `_load()`."""
+    if var not in ("temperature", "rainfall"):
+        raise ValueError(f"unknown forecast variable {var!r}")
+    if horizon < 1 or horizon > 30:
+        raise ValueError(f"horizon must be between 1 and 30 days, got {horizon}")
     dat = dat if dat is not None else _load()
+    n = len(dat.temp)
+    if n < 40:
+        raise ValueError(f"need at least 40 daily observations for lag features, got {n}")
     mdl = _train()
 
-    n = len(dat.temp)
-    a = n - 1 if anchor_index is None else max(40, min(int(anchor_index), n - 1))
+    a = n - 1 if anchor_index is None else max(39, min(int(anchor_index), n - 1))
 
     # working buffers seeded with the 40 real days up to and including the anchor
     temp = list(dat.temp[a - 39:a + 1])
