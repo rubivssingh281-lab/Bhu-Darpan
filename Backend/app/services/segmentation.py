@@ -58,6 +58,8 @@ class SegmentationResult:
 def _finalize(class_map: np.ndarray, confidence: float, method: str,
               cluster_map: np.ndarray | None = None) -> "SegmentationResult":
     """Build percentages + colourised mask from a class-index map."""
+    if class_map.ndim != 2 or class_map.size == 0:
+        raise ValueError(f"class_map must be a non-empty 2D array, got shape {class_map.shape}")
     h, w = class_map.shape
     total = float(h * w)
     class_index = {name: i for i, name in enumerate(CLASSES)}
@@ -264,6 +266,8 @@ def segment(arr: np.ndarray, n_clusters: int | None = None,
     `arr` (enhanced) drives the physical colour/texture tests. Without the CNN, the
     spectral + texture classifier runs alone.
     """
+    if arr.ndim != 3 or arr.shape[2] != 3 or arr.size == 0:
+        raise ValueError(f"arr must be a non-empty (H, W, 3) RGB image, got shape {arr.shape}")
     from . import landcover_model
     if landcover_model.available():
         cnn_in = raw if raw is not None and raw.shape[:2] == arr.shape[:2] else arr
