@@ -106,14 +106,22 @@ def forecast_series(var: str, horizon: int = HORIZON, anchor_index: int | None =
     """Predict `horizon` (<=14) days past `anchor_index` (default last record) for `var`
     ('temperature' | 'rainfall'). `dat` lets the caller seed from the live-extended record
     so the 30-day input window is the latest real observations."""
+    if var not in ("temperature", "rainfall"):
+        raise ValueError(f"unknown forecast variable {var!r}")
+    if horizon < 1 or horizon > HORIZON:
+        raise ValueError(f"horizon must be between 1 and {HORIZON} days, got {horizon}")
     models = _load_models()
+    if models is None or var not in models:
+        raise RuntimeError("LSTM climate forecaster is unavailable")
     dat = dat if dat is not None else _load()
+    n = len(dat.dates)
+    if n < WINDOW:
+        raise ValueError(f"need at least {WINDOW} daily observations, got {n}")
     is_temp = var == "temperature"
     clim = dat.clim_temp if is_temp else dat.clim_precip
     model, sd = models[var]
 
-    n = len(dat.dates)
-    a = n - 1 if anchor_index is None else max(WINDOW, min(int(anchor_index), n - 1))
+    a = n - 1 if anchor_index is None else max(WINDOW - 1, min(int(anchor_index), n - 1))
     feat = _window_features(dat, clim, sd, end=a)
     with torch.inference_mode():
         pred_z = model(torch.from_numpy(feat)).numpy()[0]      # (HORIZON,)
