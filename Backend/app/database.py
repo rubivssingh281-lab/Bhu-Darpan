@@ -69,6 +69,8 @@ class _SqliteCollection:
         return out
 
     def insert_one(self, doc: dict) -> None:
+        if not isinstance(doc, dict):
+            raise TypeError("document must be a dict")
         with self._store.lock:
             key = self._key(doc)
             self._store.conn.execute(
@@ -88,10 +90,15 @@ class _SqliteCollection:
         return [dict(doc) for _, doc in self._rows(query) if self._matches(doc, query)]
 
     def update_one(self, query: dict, update: dict) -> None:
+        if not isinstance(update, dict):
+            raise TypeError("update must be a dict")
+        fields = update.get("$set", {})
+        if not isinstance(fields, dict):
+            raise TypeError("$set payload must be a dict")
         with self._store.lock:
             for row_id, doc in self._rows(query):
                 if self._matches(doc, query):
-                    doc.update(update.get("$set", {}))
+                    doc.update(fields)
                     new_row_id = doc.get("id") or doc.get("email") or row_id
                     self._store.conn.execute(
                         f"UPDATE {self._table} SET id=?, email=?, owner=?, data=? WHERE id=?",
@@ -157,6 +164,10 @@ class _SqliteStore:
         self.conn.execute("PRAGMA foreign_keys=ON")
         self.conn.commit()
 
+    def close(self) -> None:
+        with self.lock:
+            self.conn.close()
+
     def collection(self, name: str) -> _SqliteCollection:
         if not _SAFE.fullmatch(name):
             raise ValueError(f"unsafe collection name: {name!r}")
@@ -205,6 +216,11 @@ class Database:
     @property
     def otps(self):
         return self.collection("otps")
+
+    def close(self) -> None:
+        with self._collections_lock:
+            self._collections.clear()
+        self._store.close()
 
     def info(self) -> dict:
         return {
