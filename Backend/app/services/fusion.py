@@ -147,7 +147,8 @@ def fuse(var: str, region: str = "jk") -> dict | None:
     power, om, pm = _pair(var, region, om_m)
     if power is None:
         return None
-    clim = xr.open_dataset(GRIDDED_DIR / f"{clim_m['id']}.nc")[var]
+    with xr.open_dataset(GRIDDED_DIR / f"{clim_m['id']}.nc") as cds:
+        clim = cds[var].load()
     iso = np.datetime_as_string(power.time.values, unit="D")
 
     # weights: validate the live window if it has IMD ground truth, else calibrate
@@ -179,16 +180,23 @@ def fuse(var: str, region: str = "jk") -> dict | None:
     lats = np.asarray(power.lat.values, float)
     lons = np.asarray(power.lon.values, float)
     fin = anom[np.isfinite(anom)]
-    districts = [{"name": n, "lat": la, "lon": lo,
-                  "value": round(_sample(lats, lons, fused, la, lo) or 0, 2),
-                  "anomaly": round(_sample(lats, lons, anom, la, lo) or 0, 2),
-                  "spread": round(_sample(lats, lons, spread, la, lo) or 0, 2)}
-                 for n, la, lo in markers_for(region)]
-
     def _r(x):
-        return round(float(x), 2) if np.isfinite(x) else None
+        return round(float(x), 2) if x is not None and np.isfinite(x) else None
+
+    districts = []
+    for n, la, lo in markers_for(region):
+        districts.append({
+            "name": n,
+            "lat": la,
+            "lon": lo,
+            "value": _r(_sample(lats, lons, fused, la, lo)),
+            "anomaly": _r(_sample(lats, lons, anom, la, lo)),
+            "spread": _r(_sample(lats, lons, spread, la, lo)),
+        })
+
     red_vs_best = ((1 - rmse_f / min(rmse_p, rmse_o)) * 100
                    if np.isfinite(rmse_f) and np.isfinite(min(rmse_p, rmse_o)) else 0.0)
+    fin_spread = spread[np.isfinite(spread)]
     return {
         "var": var, "region": region, "units": pm["units"], "res_deg": pm["res_deg"],
         "period": f"{iso[0]}–{iso[-1]}",
@@ -205,7 +213,7 @@ def fuse(var: str, region: str = "jk") -> dict | None:
         "anomaly": anom, "value": fused, "spread": spread,
         "amin": float(np.nanmin(fin)) if fin.size else None,
         "amax": float(np.nanmax(fin)) if fin.size else None,
-        "spread_mean": round(float(np.nanmean(spread)), 2),
-        "spread_max": round(float(np.nanmax(spread)), 2),
+        "spread_mean": _r(float(np.mean(fin_spread))) if fin_spread.size else None,
+        "spread_max": _r(float(np.max(fin_spread))) if fin_spread.size else None,
         "districts": districts,
     }
