@@ -88,6 +88,8 @@ def _station_fallback() -> dict:
 
 
 def current(region: str = "jk") -> dict:
+    if not isinstance(region, str) or not region.strip():
+        raise ValueError("region must be a non-empty string")
     now = time.monotonic()
     with _cache_lock:
         if _cache.data is not None and now - _cache.updated_at < _TTL:
@@ -97,6 +99,7 @@ def current(region: str = "jk") -> dict:
 
         # Keep the upstream request inside the cache lock so concurrent dashboard
         # polls share one fetch instead of sending a burst to Open-Meteo.
+        r = None
         try:
             r = requests.get(
                 _FORECAST,
@@ -109,6 +112,10 @@ def current(region: str = "jk") -> dict:
         except Exception:
             _cache.fail_until = time.monotonic() + _FAIL_COOLDOWN
             return deepcopy(_cache.data) if _cache.data is not None else _station_fallback()
+        finally:
+            close_fn = getattr(r, "close", None)
+            if callable(close_fn):
+                close_fn()
 
         _cache.updated_at = time.monotonic()
         _cache.data = out

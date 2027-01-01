@@ -103,6 +103,8 @@ def train(var: str, region: str = "jk"):
         return None
     anom = R["obs"] - R["table"][R["doy"]]
     T, ny, nx = anom.shape
+    if T <= SEED_DAYS + max(LEADS):
+        return None
     _, t_va = int(T * 0.60), int(T * 0.75)
 
     phi, metrics = {}, {}
@@ -213,6 +215,8 @@ def metrics(var: str, region: str = "jk") -> dict | None:
 def forecast_field(var: str, region: str = "jk", lead: int = 7) -> dict | None:
     """Per-cell forecast seeded from the latest days of the live daily grid."""
     import xarray as xr
+    if lead < 1 or lead > 14:
+        raise ValueError(f"lead must be between 1 and 14 days, got {lead}")
     tr = train(var, region)
     a = anomaly(var, region)
     daily_m = _find(var, region, False, max_days=180, source_contains="POWER")
@@ -242,10 +246,19 @@ def forecast_field(var: str, region: str = "jk", lead: int = 7) -> dict | None:
         pred_val = np.clip(pred_val, 0, None)
     fin = fc_anom[np.isfinite(fc_anom)]
     lats, lons = tr["lats"], tr["lons"]
-    districts = [{"name": n, "lat": la, "lon": lo,
-                  "value": round(_sample(lats, lons, pred_val, la, lo) or 0, 2),
-                  "anomaly": round(_sample(lats, lons, fc_anom, la, lo) or 0, 2)}
-                 for n, la, lo in markers_for(region)]
+
+    def _r(x):
+        return round(float(x), 2) if x is not None and np.isfinite(x) else None
+
+    districts = []
+    for n, la, lo in markers_for(region):
+        districts.append({
+            "name": n,
+            "lat": la,
+            "lon": lo,
+            "value": _r(_sample(lats, lons, pred_val, la, lo)),
+            "anomaly": _r(_sample(lats, lons, fc_anom, la, lo)),
+        })
     return {
         "var": var, "region": region, "units": a["units"], "lead": lead,
         "target_date": target.strftime("%Y-%m-%d"), "res_deg": a["res_deg"],

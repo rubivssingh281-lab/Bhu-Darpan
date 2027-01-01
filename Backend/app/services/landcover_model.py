@@ -148,7 +148,12 @@ def _load():
     """Load the trained weights once (architecture read from the checkpoint)."""
     if not _TORCH or not WEIGHTS_PATH.exists():
         return None
-    ckpt = torch.load(WEIGHTS_PATH, map_location="cpu")
+    try:
+        ckpt = torch.load(WEIGHTS_PATH, map_location="cpu")
+    except Exception:
+        return None
+    if not isinstance(ckpt, dict) or not isinstance(ckpt.get("state_dict"), dict):
+        return None
     model = build_model(ckpt.get("arch", "cnn3"))
     model.load_state_dict(ckpt["state_dict"])
     model.eval()
@@ -194,6 +199,10 @@ def predict_proba(arr: np.ndarray):
     Feed the *unenhanced* image: the model was trained on plain EuroSAT RGB, and
     contrast enhancement (CLAHE) drops its in-pipeline accuracy from ~98% to ~78%.
     """
+    if not isinstance(arr, np.ndarray) or arr.ndim != 3 or arr.shape[2] != 3 or arr.size == 0:
+        raise ValueError(
+            f"arr must be a non-empty (H, W, 3) RGB ndarray, got shape {getattr(arr, 'shape', None)}"
+        )
     model = _load()
     if model is None:
         return None

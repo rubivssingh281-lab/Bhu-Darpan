@@ -11,6 +11,7 @@ Pure stdlib + numpy (no pandas) so it loads fast and adds no dependencies.
 from __future__ import annotations
 
 import csv
+import threading
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -142,12 +143,22 @@ def _live_state() -> dict | None:
     if not t or not r:
         return None
 
-    temp_anom = round(float(t["amean"]), 2)
-    mean_temp = round(float(np.nanmean(t["value"])), 1)
+    amean = t.get("amean")
+    t_vals = np.asarray(t.get("value", []), dtype=float)
+    r_vals = np.asarray(r.get("value", []), dtype=float)
+    if amean is None or not np.isfinite(amean) or not np.isfinite(t_vals).any() or not np.isfinite(r_vals).any():
+        return None
+
+    temp_anom = round(float(amean), 2)
+    mean_temp = round(float(np.nanmean(t_vals)), 1)
     rp = r.get("anomaly_pct")
-    rain_anom = float(np.nanmean(rp)) if rp is not None else 0.0
+    if rp is not None:
+        rp_arr = np.asarray(rp, dtype=float)
+        rain_anom = float(np.nanmean(rp_arr)) if np.isfinite(rp_arr).any() else 0.0
+    else:
+        rain_anom = 0.0
     rain_anom = round(float(np.clip(rain_anom, -70, 100)), 1)
-    precip_daily = float(np.nanmean(r["value"]))
+    precip_daily = float(np.nanmean(r_vals))
     precip_30d = round(precip_daily * 30.0, 1)
 
     # soil-moisture proxy from the rainfall anomaly (wetter → higher root-zone moisture)
@@ -242,6 +253,7 @@ def _backtest_rmse(var: str) -> float:
 
 
 _FC_CACHE: dict = {}
+_FC_LOCK = threading.Lock()
 
 
 def forecast(var: str) -> dict:
@@ -253,9 +265,13 @@ def forecast(var: str) -> dict:
     falls back to the gradient-boosted forecaster. This is why temperature (predictable)
     is driven by the LSTM while rainfall (chaotic at 14 days) stays on the safer model.
     """
+    if var not in ("temperature", "rainfall"):
+        raise ValueError(f"unknown forecast variable {var!r}")
     _ck = (var, date.today().isoformat())
-    if _ck in _FC_CACHE:
-        return _FC_CACHE[_ck]
+    with _FC_LOCK:
+        cached = _FC_CACHE.get(_ck)
+        if cached is not None:
+            return cached
 
     from . import ml_forecast  # local import avoids a circular dependency
     try:
@@ -398,7 +414,8 @@ def forecast(var: str) -> dict:
             "horizon_days": 14,
         },
     }
-    _FC_CACHE[_ck] = result
+    with _FC_LOCK:
+        _FC_CACHE[_ck] = result
     return result
 
 
